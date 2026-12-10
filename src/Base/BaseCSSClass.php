@@ -32,8 +32,8 @@ abstract class BaseCSSClass
      */
     private const string SAFE_CLASS_LIST_PATTERN = <<<'REGEX'
         /^
-        [A-Za-z0-9_:\/.\[\]()%\#,=+~'?-]+               # first class name
-        (?:\x20[A-Za-z0-9_:\/.\[\]()%\#,=+~'?-]+)*      # each further class name, after a single space
+        [A-Za-z0-9_:\/.\[\]()%\#,=+~'?-]++              # first class name
+        (?:\x20[A-Za-z0-9_:\/.\[\]()%\#,=+~'?-]++)*+    # each further class name, after a single space
         $/xD
         REGEX;
 
