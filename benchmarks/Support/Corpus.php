@@ -93,7 +93,7 @@ final class Corpus
     ];
 
     /**
-     * @var list<string> Cases whose strings reach a regular expression with the `u` modifier.
+     * @var list<string> Cases whose helpers check UTF-8 validity of their strings, so each call needs its own copy.
      */
     private const array UTF8_CHECKED = [
         'css-class-add-array',
@@ -126,7 +126,7 @@ final class Corpus
     }
 
     /**
-     * Returns whether the strings of a case reach a regular expression with the `u` modifier.
+     * Returns whether the helpers of a case check UTF-8 validity of their strings, so each call needs its own copy.
      *
      * A successful UTF-8 check by PCRE marks the string instance, and later checks of that instance return at once. In
      * this package, the class names of `CSSClass::add()` and the property of `Naming::generateInputName()` and
@@ -2273,12 +2273,13 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{string, string, bool} $item */
-            [$formModel, $property, $arrayable] = $item;
+            /** @var array{string, string, bool, string} $item */
+            [$formModel, $property, $arrayable, $idProperty] = $item;
 
+            // The id call gets its own property string: sharing one would skip its UTF-8 check.
             $results[] = [
                 Naming::generateInputName($formModel, $property, $arrayable),
-                Naming::generateInputId($formModel, $property),
+                Naming::generateInputId($formModel, $idProperty),
             ];
         }
 
@@ -2445,6 +2446,7 @@ final class Corpus
                     'LoginForm',
                     'username',
                     false,
+                    'username',
                 ],
                 [
                     'LoginForm[username]',
@@ -2456,6 +2458,7 @@ final class Corpus
                     'Order',
                     '[0]quantity',
                     false,
+                    '[0]quantity',
                 ],
                 [
                     'Order[0][quantity]',
@@ -2467,6 +2470,7 @@ final class Corpus
                     'Post',
                     'tags',
                     true,
+                    'tags',
                 ],
                 [
                     'Post[tags][]',
@@ -2478,6 +2482,7 @@ final class Corpus
                     '',
                     'search',
                     false,
+                    'search',
                 ],
                 [
                     'search',
@@ -2489,6 +2494,7 @@ final class Corpus
                     'Profile',
                     'address[city]',
                     false,
+                    'address[city]',
                 ],
                 [
                     'Profile[address][city]',
@@ -2500,6 +2506,7 @@ final class Corpus
                     'Événement',
                     'titre_principal',
                     false,
+                    'titre_principal',
                 ],
                 [
                     'Événement[titre_principal]',
@@ -2511,6 +2518,7 @@ final class Corpus
                     'Form',
                     'items[0][label.text]',
                     false,
+                    'items[0][label.text]',
                 ],
                 [
                     'Form[items][0][label.text]',
