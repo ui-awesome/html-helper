@@ -8,11 +8,21 @@ use InvalidArgumentException;
 use PHPForge\Support\Stub\BackedString;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
+use ReflectionClassConstant;
 use Stringable;
+use UIAwesome\Html\Helper\Base\BaseCSSClass;
 use UIAwesome\Html\Helper\CSSClass;
 use UIAwesome\Html\Helper\Exception\Message;
 use UIAwesome\Html\Helper\Tests\Provider\CSSClassProvider;
 use UnitEnum;
+
+use function array_unique;
+use function bin2hex;
+use function chr;
+use function implode;
+use function preg_match;
+use function preg_split;
+use function sprintf;
 
 /**
  * Unit tests for the {@see CSSClass} helper.
@@ -49,6 +59,42 @@ final class CSSClassTest extends TestCase
             $attributes,
             $message,
         );
+    }
+
+    public function testAddClassifiesEveryByteLikeTheClassNamePattern(): void
+    {
+        $pattern = (new ReflectionClassConstant(BaseCSSClass::class, 'VALID_CSS_CLASS_PATTERN'))->getValue();
+
+        self::assertIsString(
+            $pattern,
+            'Class name pattern must be a string.',
+        );
+
+        for ($byte = 0; $byte <= 255; ++$byte) {
+            $character = chr($byte);
+
+            foreach (["a{$character}b", $character, "a {$character} b", "{$character}a b", "a b{$character}"] as $classes) {
+                $tokens = preg_split('/\s+/', $classes, -1, PREG_SPLIT_NO_EMPTY);
+
+                $expected = [];
+
+                foreach ($tokens === false ? [] : $tokens as $token) {
+                    if (preg_match($pattern, $token) === 1) {
+                        $expected[] = $token;
+                    }
+                }
+
+                $attributes = [];
+
+                CSSClass::add($attributes, $classes);
+
+                self::assertSame(
+                    $expected === [] ? [] : ['class' => implode(' ', array_unique($expected))],
+                    $attributes,
+                    sprintf("Input '%s' must keep the tokens the class name pattern accepts.", bin2hex($classes)),
+                );
+            }
+        }
     }
 
     /**

@@ -217,6 +217,12 @@ final class CSSClassProvider
                 [],
                 'Should handle extremely long whitespace sequence without errors.',
             ],
+            'invalid UTF-8 token' => [
+                [],
+                [['classes' => "valid-class bad\xFFclass another-valid"]],
+                ['class' => 'valid-class another-valid'],
+                'Should drop tokens that are not valid UTF-8.',
+            ],
             'many classes at once' => [
                 [],
                 [
@@ -252,6 +258,26 @@ final class CSSClassProvider
                 ['class' => 'error'],
                 'Should handle stringable value correctly.',
             ],
+            'stringable with repeated whitespace' => [
+                [],
+                [
+                    ['classes' => new class implements Stringable {
+                        public function __toString(): string
+                        {
+                            return "class-one  class-two\tclass-three";
+                        }
+                    },
+                    ],
+                ],
+                ['class' => 'class-one class-two class-three'],
+                'Should split a stringable value on any whitespace sequence.',
+            ],
+            'token containing a no-break space' => [
+                [],
+                [['classes' => "valid-class bad\u{00A0}class another-valid"]],
+                ['class' => 'valid-class another-valid'],
+                'Should drop tokens containing a no-break space.',
+            ],
             'token containing backslash character' => [
                 [],
                 [['classes' => 'valid-class class\with\backslash another-valid']],
@@ -269,6 +295,12 @@ final class CSSClassProvider
                 [['classes' => 'bad<class> bad@class bad!class']],
                 [],
                 "Should drop tokens containing '<', '>', '@', or '!' characters.",
+            ],
+            'token containing other rejected characters' => [
+                [],
+                [['classes' => 'ok a&b c`d e{f g}h i"j k;l m|n o^p q*r']],
+                ['class' => 'ok'],
+                'Should drop tokens containing any other character the class name pattern rejects.',
             ],
             'unicode characters in square brackets' => [
                 [],
@@ -313,6 +345,20 @@ final class CSSClassProvider
                 [['classes' => null]],
                 [],
                 "Should return empty array when adding 'null' value.",
+            ],
+            'stringable with empty string' => [
+                [],
+                [
+                    ['classes' => new class implements Stringable {
+                        public function __toString(): string
+                        {
+                            return '';
+                        }
+                    },
+                    ],
+                ],
+                [],
+                'Should return empty array when adding a stringable empty string.',
             ],
 
             // enum values
@@ -548,8 +594,26 @@ final class CSSClassProvider
                 ['class' => 'class-one'],
                 'Should add a single class to empty attributes.',
             ],
+            'zero among classes' => [
+                [],
+                [['classes' => 'class-one 0 class-two']],
+                ['class' => 'class-one 0 class-two'],
+                "Should keep '0' as a class name among other classes.",
+            ],
+            'zero as single class' => [
+                [],
+                [['classes' => '0']],
+                ['class' => '0'],
+                "Should add '0' as a class name.",
+            ],
 
             // special characters
+            'classes with accepted ASCII punctuation' => [
+                [],
+                [['classes' => "hover:bg-[#333]/50 w-1/2 md:w-[calc(100%-2rem)] a.b c,d e=f g+h i~j k'l m?n"]],
+                ['class' => "hover:bg-[#333]/50 w-1/2 md:w-[calc(100%-2rem)] a.b c,d e=f g+h i~j k'l m?n"],
+                'Should add classes with every ASCII punctuation character the class name pattern accepts.',
+            ],
             'classes with colons' => [
                 [],
                 [['classes' => 'hover:bg-blue-500 focus:ring-2 lg:text-xl']],
@@ -600,11 +664,23 @@ final class CSSClassProvider
                 ['class' => 'class-one class-two class-three'],
                 'Should normalize multiple spaces between classes.',
             ],
+            'classes with carriage return, form feed and vertical tab' => [
+                [],
+                [['classes' => "class-one\rclass-two\fclass-three\vclass-four"]],
+                ['class' => 'class-one class-two class-three class-four'],
+                'Should handle carriage returns, form feeds and vertical tabs as separators.',
+            ],
             'classes with tabs and newlines' => [
                 [],
                 [['classes' => "class-one\tclass-two\nclass-three"]],
                 ['class' => 'class-one class-two class-three'],
                 'Should handle tabs and newlines as separators.',
+            ],
+            'classes with trailing newline' => [
+                [],
+                [['classes' => "class-one class-two\n"]],
+                ['class' => 'class-one class-two'],
+                'Should not keep a trailing newline in the last class.',
             ],
             'mixed whitespace types' => [
                 [],

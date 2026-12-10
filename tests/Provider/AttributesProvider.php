@@ -18,6 +18,69 @@ final class AttributesProvider
     public static function attributeOrdering(): array
     {
         return [
+            'every prioritized attribute in reverse order' => [
+                ' class="class" id="id" name="name" type="type" http-equiv="http-equiv" value="value" href="href"'
+                . ' src="src" for="for" title="title" alt="alt" role="role" tabindex="tabindex" srcset="srcset"'
+                . ' form="form" action="action" method="method" selected="selected" checked="checked"'
+                . ' readonly="readonly" disabled="disabled" multiple="multiple" size="size" maxlength="maxlength"'
+                . ' width="width" height="height" rows="rows" cols="cols" rel="rel" as="as" media="media" data="data"'
+                . ' style=\'style\' aria="aria" on="on" data-ng="data-ng" ng="ng"',
+                [
+                    'ng' => 'ng',
+                    'data-ng' => 'data-ng',
+                    'on' => 'on',
+                    'aria' => 'aria',
+                    'style' => 'style',
+                    'data' => 'data',
+                    'media' => 'media',
+                    'as' => 'as',
+                    'rel' => 'rel',
+                    'cols' => 'cols',
+                    'rows' => 'rows',
+                    'height' => 'height',
+                    'width' => 'width',
+                    'maxlength' => 'maxlength',
+                    'size' => 'size',
+                    'multiple' => 'multiple',
+                    'disabled' => 'disabled',
+                    'readonly' => 'readonly',
+                    'checked' => 'checked',
+                    'selected' => 'selected',
+                    'method' => 'method',
+                    'action' => 'action',
+                    'form' => 'form',
+                    'srcset' => 'srcset',
+                    'tabindex' => 'tabindex',
+                    'role' => 'role',
+                    'alt' => 'alt',
+                    'title' => 'title',
+                    'for' => 'for',
+                    'src' => 'src',
+                    'href' => 'href',
+                    'value' => 'value',
+                    'http-equiv' => 'http-equiv',
+                    'type' => 'type',
+                    'name' => 'name',
+                    'id' => 'id',
+                    'class' => 'class',
+                ],
+            ],
+            'integer keys skipped without changing the order' => [
+                ' class="class" title="title"',
+                [
+                    5 => 'five',
+                    'title' => 'title',
+                    0 => 'zero',
+                    'class' => 'class',
+                ],
+            ],
+            'last prioritized attribute before unprioritized ones' => [
+                ' ng="ng" zzz="zzz"',
+                [
+                    'zzz' => 'zzz',
+                    'ng' => 'ng',
+                ],
+            ],
             'multiple attributes in order' => [
                 ' class="class" id="id" name="name" height="height" data-tests="data-tests"',
                 [
@@ -26,6 +89,27 @@ final class AttributesProvider
                     'data-tests' => 'data-tests',
                     'name' => 'name',
                     'height' => 'height',
+                ],
+            ],
+            'single attribute' => [
+                ' title="title"',
+                ['title' => 'title'],
+            ],
+            'two attributes in reverse priority order' => [
+                ' class="class" id="id"',
+                [
+                    'id' => 'id',
+                    'class' => 'class',
+                ],
+            ],
+            'unprioritized attributes in their original order' => [
+                ' class="class" id="id" zeta="zeta" data-b="data-b" alpha="alpha"',
+                [
+                    'zeta' => 'zeta',
+                    'data-b' => 'data-b',
+                    'id' => 'id',
+                    'alpha' => 'alpha',
+                    'class' => 'class',
                 ],
             ],
         ];
@@ -333,6 +417,31 @@ final class AttributesProvider
                 ['on' => ['click' => 'handleClick()']],
                 ['onclick' => 'handleClick()'],
             ],
+            'plain string with existing entity double encoded' => [
+                ['title' => 'Tom &amp; Jerry'],
+                ['title' => 'Tom &amp;amp; Jerry'],
+                true,
+            ],
+            'plain string with invalid UTF-8 with encode false' => [
+                ['title' => "bad \xFF byte"],
+                ['title' => "bad \xFF byte"],
+                false,
+            ],
+            'plain string with invalid UTF-8 with encode true' => [
+                ['title' => "bad \xFF byte"],
+                ['title' => "bad \u{FFFD} byte"],
+                true,
+            ],
+            'plain string with special characters with encode false' => [
+                ['title' => '<b> & "q" \'s\''],
+                ['title' => '<b> & "q" \'s\''],
+                false,
+            ],
+            'plain string with special characters with encode true' => [
+                ['title' => '<b> & "q" \'s\''],
+                ['title' => '&lt;b&gt; &amp; &quot;q&quot; &apos;s&apos;'],
+                true,
+            ],
             'simple string' => [
                 ['id' => 'my-id'],
                 ['id' => 'my-id'],
@@ -364,6 +473,10 @@ final class AttributesProvider
                 ['style' => ['<prop>' => 'val']],
                 ['style' => '&lt;prop&gt;: val;'],
                 true,
+            ],
+            'zero string value' => [
+                ['value' => '0'],
+                ['value' => '0'],
             ],
         ];
     }

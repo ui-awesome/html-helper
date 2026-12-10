@@ -1,17 +1,17 @@
 # AI assistance
 
-The editable skill is [`skills/ui-awesome-html-helper/SKILL.md`](../skills/ui-awesome-html-helper/SKILL.md).
-It guides framework-agnostic attribute rendering, encoding, CSS classes, form naming, and template composition.
-The documentation site imports this source unchanged; generated copies are not edited separately.
+The editable skill is [`skills/ui-awesome-html-helper/SKILL.md`](../skills/ui-awesome-html-helper/SKILL.md). It guides
+framework-agnostic attribute rendering, encoding, CSS classes, form naming, and template composition. The documentation
+site imports this source unchanged; generated copies are not edited separately.
 
 ## Install in an application
 
 ### Automatic Composer installation
 
-Use the [Composer setup guide](https://yii2-framework.github.io/docs/project/ai-agents/#composer-installation)
-to configure `llm/skills` in the application. Trust `ui-awesome/html-helper` explicitly in
-`dependencies.composer.trusted` and enable `auto-sync` in `skills.json` if automatic updates are wanted.
-The installed package must contain the bundle declared by `extra.skills.source`.
+Use the [Composer setup guide](https://yii2-framework.github.io/docs/project/ai-agents/#composer-installation) to
+configure `llm/skills` in the application. Trust `ui-awesome/html-helper` explicitly in `dependencies.composer.trusted`
+and enable `auto-sync` in `skills.json` if automatic updates are wanted. The installed package must contain the bundle
+declared by `extra.skills.source`.
 
 ```bash
 composer install
@@ -31,16 +31,16 @@ npx skills@1.7.2 add /absolute/path/to/html-helper \
   --skill ui-awesome-html-helper --agent claude-code codex opencode
 ```
 
-The path may point to a checkout or `vendor/ui-awesome/html-helper` when that installed version includes the skill.
-Use a GitHub source only after listing confirms that its revision contains the bundle. Linked installations track
-their source; copied installations must be refreshed after updates.
+The path may point to a checkout or `vendor/ui-awesome/html-helper` when that installed version includes the skill. Use
+a GitHub source only after listing confirms that its revision contains the bundle. Linked installations track their
+source; copied installations must be refreshed after updates.
 
 ## Verify discovery and behavior
 
 This source checkout links `.agents/skills/ui-awesome-html-helper` and `.claude/skills/ui-awesome-html-helper` to
-`skills/ui-awesome-html-helper`. Codex and OpenCode use the first discovery path; Claude Code uses the second.
-Both links share the canonical source rather than maintaining separate client copies. The discovery directories are
-excluded from distribution archives; consumers install the canonical bundle in their own application as described above.
+`skills/ui-awesome-html-helper`. Codex and OpenCode use the first discovery path; Claude Code uses the second. Both
+links share the canonical source rather than maintaining separate client copies. The discovery directories are excluded
+from distribution archives; consumers install the canonical bundle in their own application as described above.
 
 For manual installation, copy or link the whole `ui-awesome-html-helper` directory to the project's client skill
 location: `.claude/skills/` for Claude Code or `.agents/skills/` for Codex and OpenCode. Do not maintain divergent
@@ -56,8 +56,8 @@ proof of native activation. Model evaluations and maintainer fixtures are privat
 
 ## Example prompts
 
-After native activation, use a task such as the examples below. In Codex, start with `$ui-awesome-html-helper`;
-in Claude Code, invoke `/ui-awesome-html-helper`. In clients with a native skill tool, ask it to load
+After native activation, use a task such as the examples below. In Codex, start with `$ui-awesome-html-helper`; in
+Claude Code, invoke `/ui-awesome-html-helper`. In clients with a native skill tool, ask it to load
 `ui-awesome-html-helper` before the task. These prompts do not replace installation or prove activation.
 
 ### Render a button and prepare DOM attributes
@@ -78,7 +78,7 @@ Use ui-awesome/html-helper to update an existing attribute bag. Remove id with a
 Use ui-awesome/html-helper to render a template with an untrusted title attribute and text content. Encode each value for its destination, preserve line breaks inside token values, and test quotes, ampersands and markup. Do not treat token substitution as sanitization.
 ```
 
-For an automatic-selection check, repeat a relevant task without naming the skill and compare it with an unrelated
-task. Record actual loading evidence and executable results separately; a correct answer alone is not proof of activation.
+For an automatic-selection check, repeat a relevant task without naming the skill and compare it with an unrelated task.
+Record actual loading evidence and executable results separately; a correct answer alone is not proof of activation.
 
 [Back to documentation](../README.md#documentation)
