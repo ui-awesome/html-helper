@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UIAwesome\Html\Helper\Tests\Provider;
 
 use PHPForge\Support\Stub\{BackedInteger, BackedString, Unit};
+use stdClass;
 use Stringable;
 use UIAwesome\Html\Helper\Enum;
 use UIAwesome\Html\Helper\Exception\Message;
@@ -561,6 +562,32 @@ final class ValidatorProvider
                 false,
                 '',
             ],
+            'integer value in integer list' => [
+                'attribute',
+                3,
+                [
+                    1,
+                    2,
+                    3,
+                ],
+                false,
+                '',
+            ],
+            'integer value not in integer list' => [
+                'attribute',
+                4,
+                [
+                    1,
+                    2,
+                    3,
+                ],
+                true,
+                Message::VALUE_NOT_IN_LIST->getMessage(
+                    4,
+                    'attribute',
+                    implode('\', \'', self::normalizeAllowedValues([1, 2, 3])),
+                ),
+            ],
             'invalid enum comparison' => [
                 'attribute',
                 BackedString::VALUE,
@@ -640,6 +667,21 @@ final class ValidatorProvider
                     implode('\', \'', self::normalizeAllowedValues([BackedString::VALUE])),
                 ),
             ],
+            'string digit does not match integer item' => [
+                'attribute',
+                '3',
+                [
+                    1,
+                    2,
+                    3,
+                ],
+                true,
+                Message::VALUE_NOT_IN_LIST->getMessage(
+                    '3',
+                    'attribute',
+                    implode('\', \'', self::normalizeAllowedValues([1, 2, 3])),
+                ),
+            ],
             'string value in list' => [
                 'attribute',
                 'a',
@@ -682,12 +724,63 @@ final class ValidatorProvider
                 false,
                 '',
             ],
+            'stringable allowed item' => [
+                'attribute',
+                'b',
+                [
+                    'a',
+                    new class {
+                        public function __toString(): string
+                        {
+                            return 'b';
+                        }
+                    },
+                ],
+                false,
+                '',
+            ],
             'unit enum value in list' => [
                 'attribute',
                 Unit::value,
                 Unit::cases(),
                 false,
                 '',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, array{int|string|Stringable|UnitEnum|null, list<mixed>}>
+     */
+    public static function oneOfUnsupportedAllowedItem(): array
+    {
+        return [
+            'empty value' => [
+                '',
+                [
+                    'a',
+                    new stdClass(),
+                ],
+            ],
+            'null value' => [
+                null,
+                [
+                    new stdClass(),
+                ],
+            ],
+            'value found before the unsupported item' => [
+                'a',
+                [
+                    'a',
+                    new stdClass(),
+                ],
+            ],
+            'value not found' => [
+                'z',
+                [
+                    'a',
+                    new stdClass(),
+                ],
             ],
         ];
     }

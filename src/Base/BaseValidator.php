@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UIAwesome\Html\Helper\Base;
 
+use BackedEnum;
 use InvalidArgumentException;
 use Stringable;
 use UIAwesome\Html\Helper\Enum;
@@ -109,10 +110,17 @@ abstract class BaseValidator
         array $allowed,
         string|UnitEnum $argumentName = 'value',
     ): void {
-        $normalizedAllowedValues = Enum::normalizeArray($allowed);
+        $normalizedAllowedValues = [];
+
+        foreach ($allowed as $item) {
+            // backed enum cases and strings skip the general normalization, which returns the same values for them
+            $normalizedAllowedValues[] = $item instanceof BackedEnum
+                ? $item->value
+                : (is_string($item) ? $item : Enum::normalizeValue($item));
+        }
+
         /** @var int|string|null $normalizedValue */
-        $normalizedValue = Enum::normalizeValue($value);
-        $normalizedArgumentName = Enum::normalizeValue($argumentName);
+        $normalizedValue = is_string($value) ? $value : Enum::normalizeValue($value);
 
         if ($normalizedValue === '' || $normalizedValue === null) {
             return;
@@ -125,7 +133,7 @@ abstract class BaseValidator
         throw new InvalidArgumentException(
             Message::VALUE_NOT_IN_LIST->getMessage(
                 $normalizedValue,
-                $normalizedArgumentName,
+                Enum::normalizeValue($argumentName),
                 implode("', '", Enum::normalizeStringArray($normalizedAllowedValues)),
             ),
         );
