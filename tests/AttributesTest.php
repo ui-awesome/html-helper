@@ -6,7 +6,9 @@ namespace UIAwesome\Html\Helper\Tests;
 
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
+use ReflectionClassConstant;
 use UIAwesome\Html\Helper\Attributes;
+use UIAwesome\Html\Helper\Base\BaseAttributes;
 use UIAwesome\Html\Helper\Tests\Provider\AttributesProvider;
 
 /**
@@ -34,6 +36,32 @@ final class AttributesTest extends TestCase
             $normalizeAttribute,
             'Should normalize attributes returning the expected array structure.',
         );
+    }
+
+    public function testOrderMapDeclaresAttributesInAscendingPriority(): void
+    {
+        $orderMap = (new ReflectionClassConstant(BaseAttributes::class, 'ORDER_MAP'))->getValue();
+
+        self::assertIsArray(
+            $orderMap,
+            'Priority map must be an array.',
+        );
+
+        $previous = -1;
+
+        foreach ($orderMap as $name => $priority) {
+            self::assertIsInt(
+                $priority,
+                "Priority of '{$name}' must be an integer.",
+            );
+            self::assertGreaterThan(
+                $previous,
+                $priority,
+                "Priority of '{$name}' must exceed the previous entry.",
+            );
+
+            $previous = $priority;
+        }
     }
 
     /**

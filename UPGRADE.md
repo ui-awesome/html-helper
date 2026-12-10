@@ -42,8 +42,8 @@ $key = AttributeBag::normalizeKey('label', 'aria-');
 
 ### Prefixed boolean values
 
-Boolean values in `aria-*`, `data-*`, `data-ng-*`, `ng-*`, and `on*` attributes are serialized as explicit `"true"`
-or `"false"` strings.
+Boolean values in `aria-*`, `data-*`, `data-ng-*`, `ng-*`, and `on*` attributes are serialized as explicit `"true"` or
+`"false"` strings.
 
 ```php
 echo Attributes::render(

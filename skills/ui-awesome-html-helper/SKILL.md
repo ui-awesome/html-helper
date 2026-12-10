@@ -8,28 +8,28 @@ metadata:
 
 # Compose HTML with UI Awesome helpers
 
-Use `UIAwesome\Html\Helper` in framework-agnostic PHP code. The package requires PHP 8.3 and `mbstring`;
-installing this skill does not install its runtime dependencies. Do not substitute Yii widget APIs for these helpers.
+Use `UIAwesome\Html\Helper` in framework-agnostic PHP code. The package requires PHP 8.3 and `mbstring`; installing this
+skill does not install its runtime dependencies. Do not substitute Yii widget APIs for these helpers.
 
 ## Match the installed revision
 
 In a package checkout, inspect `composer show --self --format=json`, current `HEAD`, and actual files. For an installed
 package, resolve the configured vendor directory and read `composer/installed.php`: the package's `install_path`,
-`pretty_version`, and selected `reference`. Compare `composer.lock`; it may not describe the installed files.
-For a symlinked or modified checkout, actual files govern. Do not report uncommitted changes as a published revision.
-A lockfile without installed files is not proof of runtime behavior.
+`pretty_version`, and selected `reference`. Compare `composer.lock`; it may not describe the installed files. For a
+symlinked or modified checkout, actual files govern. Do not report uncommitted changes as a published revision. A
+lockfile without installed files is not proof of runtime behavior.
 
 Read only the relevant local `docs/` page and source/PHPDoc. Concrete helper classes inherit their implementation from
-`src/Base/Base*.php`; check that implementation before inventing a signature or quoting an output. When local guides
-are excluded from a Composer archive, consult matching-revision sources at <https://github.com/ui-awesome/html-helper>
-or these hosted Markdown pages after verifying their revision:
+`src/Base/Base*.php`; check that implementation before inventing a signature or quoting an output. When local guides are
+excluded from a Composer archive, consult matching-revision sources at <https://github.com/ui-awesome/html-helper> or
+these hosted Markdown pages after verifying their revision:
 
 - [Installation](https://yii2-framework.github.io/docs/extensions/html-helper/installation/index.md).
 - [Examples](https://yii2-framework.github.io/docs/extensions/html-helper/examples/index.md).
 - [Testing](https://yii2-framework.github.io/docs/extensions/html-helper/testing/index.md).
 
-If the documentation revision cannot be established, use installed source and report that limitation. Use the site
-index only when the required page is unknown; do not load a complete API catalogue for a single helper.
+If the documentation revision cannot be established, use installed source and report that limitation. Use the site index
+only when the required page is unknown; do not load a complete API catalogue for a single helper.
 
 ## Select the operation and output context
 
@@ -37,8 +37,8 @@ index only when the required page is unknown; do not load a complete API catalog
   inspect its normalization rules for special values. Keep encoding enabled when concatenating HTML strings.
 - For DOM/XML APIs that encode attribute values themselves, use `Attributes::normalizeAttributes(..., encode: false)`.
   Boolean attributes require presence handling; do not blindly pass booleans to `DOMElement::setAttribute()`.
-- `Encode::content()` encodes HTML text, not quoted attributes. Its HTML5 flags do not encode quotes.
-  `Encode::value()` also encodes both quote characters for quoted HTML attribute values.
+- `Encode::content()` encodes HTML text, not quoted attributes. Its HTML5 flags do not encode quotes. `Encode::value()`
+  also encodes both quote characters for quoted HTML attribute values.
 - Neither encoding helper sanitizes arbitrary HTML, validates URL schemes, or makes JavaScript/CSS safe. Use trusted
   attribute names and validate URL/event/style inputs for their destination. Do not treat an escaped `javascript:` URL
   or event-handler value as safe because it passed through attribute rendering.
@@ -47,22 +47,23 @@ index only when the required page is unknown; do not load a complete API catalog
 
 ## Preserve helper contracts
 
-- `Attributes::render()` emits attributes in the package's priority order (`class`, `id`, `name`, `type`, ...), not
-  in insertion order. Assert against that order instead of reordering the input or the expected output.
-- Both `Encode` methods re-encode existing entities by default (`$doubleEncode = true`), so `&amp;` becomes
-  `&amp;amp;`. Pass `false` only for content that is already encoded on purpose.
+- `Attributes::render()` emits attributes in the package's priority order (`class`, `id`, `name`, `type`, ...), not in
+  insertion order. Assert against that order instead of reordering the input or the expected output.
+- Both `Encode` methods re-encode existing entities by default (`$doubleEncode = true`), so `&amp;` becomes `&amp;amp;`.
+  Pass `false` only for content that is already encoded on purpose.
 - `AttributeBag` modifies an array by reference. `set()` resolves a closure; `null`, including a closure returning
   `null`, removes the normalized key. `replace()` replaces the complete bag rather than merging it.
 - Prefixed boolean values such as `aria-expanded` are literal strings, not the same contract as HTML boolean attributes.
-  Inspect `normalizeKey()` separately from mutators: accepting a `Stringable` key there does not mean every method's
-  key parameter accepts it.
+  Inspect `normalizeKey()` separately from mutators: accepting a `Stringable` key there does not mean every method's key
+  parameter accepts it.
 - `CSSClass::add()` merges or replaces classes in the attribute bag; `CSSClass::render()` validates a variant against
   its allowed values. Do not confuse class construction with arbitrary HTML rendering.
 - `Naming` supplies nested input names and IDs without requiring a Yii model. `convertToPattern()` strips regex
   delimiters/modifiers; verify browser pattern semantics rather than claiming PHP and HTML regexes are equivalent.
 - `Validator` methods differ: predicate methods return booleans, while allowed-value validation may throw.
-  `Validator::oneOf()` accepts `null` and an empty string without checking the list; that is not a bug. Verify the
-  installed signature, enum/Stringable normalization, bounds, and invalid-input behavior for the selected method.
+  `Validator::oneOf()` returns for `null` and an empty string without testing membership; that is not a bug. The allowed
+  list is still normalized first, so an invalid allowed item throws even then. Verify the installed signature,
+  enum/Stringable normalization, bounds, and invalid-input behavior for the selected method.
 
 ## Verify the integration
 

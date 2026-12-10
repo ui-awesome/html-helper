@@ -39,366 +39,109 @@
 
 ### Installation
 
+Install the package with Composer:
+
 ```bash
 composer require ui-awesome/html-helper:^0.7
 ```
 
-### Basic usage
+The package requires PHP 8.3 or later with the `mbstring` extension and has no other runtime dependencies.
 
-#### Attribute key normalization
+### Usage
 
-Ensures attribute keys have the correct prefix (like `aria-`, `data-`, or `on`), supporting strings, Enums, and
-Stringables.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use UIAwesome\Html\Helper\AttributeBag;
-
-// normalize string key (adds prefix if missing)
-echo AttributeBag::normalizeKey('label', 'aria-');
-// aria-label
-
-// normalize Enum key
-echo AttributeBag::normalizeKey(Data::ACTION, 'data-');
-// data-action
-
-// normalize event (flexible prefixing)
-echo AttributeBag::normalizeKey('click', 'on');
-// onclick
-```
-
-#### Attribute bag operations
-
-Use `AttributeBag` to query and mutate an attribute array in-place with a minimal API (`get()`, `remove()`, `replace()`,
-`set()`, `setMany()`).
+A sign-in form: the e-mail field is rendered again after a failed attempt, with the submitted value, an error message
+and the classes of an invalid control.
 
 ```php
-<?php
+use UIAwesome\Html\Helper\{AttributeBag, Attributes, CSSClass, Encode, Naming, Template, Validator};
 
-declare(strict_types=1);
-
-namespace App;
-
-use UIAwesome\Html\Helper\AttributeBag;
-
-$attributes = ['id' => 'submit'];
-
-// update several values with key normalization and `null` removal
-AttributeBag::setMany(
-    $attributes,
-    [
-        'class' => ['btn', 'btn-primary'],
-        'type' => 'submit',
-    ],
-);
-
-// replace the complete bag
-AttributeBag::replace($attributes, ['id' => 'replacement']);
-
-// get with fallback default
-$type = AttributeBag::get($attributes, 'type', 'button');
-
-// get with prefix normalization
-$label = AttributeBag::get($attributes, 'label', null, 'aria-');
-
-// remove unwanted keys
-AttributeBag::remove($attributes, 'readonly');
-
-// set values (closures are resolved)
-AttributeBag::set($attributes, 'disabled', true);
-AttributeBag::set($attributes, 'id', static fn () => 'submit');
-
-// set one key (raw value)
-AttributeBag::set($attributes, 'aria-label', 'Save');
-
-// booleans for `aria`, `data`, and `on*` attributes are stored as literal strings
-AttributeBag::set($attributes, 'expanded', true, 'aria-');
-// $attributes['aria-expanded'] === 'true'
-
-// set many keys at once
-AttributeBag::setMany(
-    $attributes,
-    [
-        'data-toggle' => 'modal',
-        'onclick' => 'handleClick()',
-    ],
-);
-
-// remove a key explicitly
-AttributeBag::remove($attributes, 'id');
-```
-
-#### Universal Stringable support
-
-Pass your domain objects directly to helpers like `Encode`, `Attributes`, or `CSSClass`. The library automatically
-handles `__toString()`.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use UIAwesome\Html\Helper\Encode;
-
-class User implements \Stringable
+enum InputType: string
 {
-    public function __construct(private string $name) {}
-
-    public function __toString(): string
-    {
-        return $this->name;
-    }
+    case EMAIL = 'email';
+    case TEXT = 'text';
 }
 
-$user = new User('<John Doe>');
+$type = 'email';
 
-// automatically casts and safely encodes
-echo Encode::content($user);
-// &lt;John Doe&gt;
-```
+// Throws InvalidArgumentException for a type outside the enum; `null` and an empty string pass.
+Validator::oneOf($type, InputType::cases(), 'type');
 
-#### Rendering HTML attributes
+$attributes = ['class' => 'form-control'];
 
-Use `Attributes::render()` to generate an escaped HTML attribute string from an array. It automatically handles `class` arrays, `style` arrays, and `data-*` expansions.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use UIAwesome\Html\Helper\Attributes;
-?>
-
-<?= Attributes::render(
+// The bag is modified by reference. `null` removes the key instead of rendering an empty attribute.
+AttributeBag::setMany(
+    $attributes,
     [
-        'id' => 'submit-btn',
-        // automatically joined
-        'class' => ['btn', 'btn-primary'],
-        // `true` booleans are rendered as valueless attributes
-        'disabled' => true,
-        // `false` booleans are skipped
-        'readonly' => false,
-        // JSON encoded automatically
-        'data' => [
-            'id' => 42,
-            'options' => ['modal' => true],
-        ],
-        'style' => [
-            'color' => '#fff',
-            'margin-top' => '10px'
-        ],
-    ]
-) ?>
-// class="btn btn-primary" id="submit-btn" disabled data-id="42" data-options='{"modal":true}' style='color: #fff; margin-top: 10px;'
+        'type' => $type,
+        'name' => Naming::generateInputName('SignIn', 'email'),
+        'id' => Naming::generateInputId('SignIn', 'email'),
+        'value' => 'ada "the countess" <ada@example.com>',
+        'required' => true,
+        'placeholder' => null,
+    ],
+);
+
+// The prefix argument normalizes the key to `aria-describedby`.
+AttributeBag::set($attributes, 'describedby', 'signin-email-error', 'aria-');
+
+// Merges into the existing class instead of replacing it.
+CSSClass::add($attributes, 'is-invalid');
+
+// Template::render() substitutes tokens without encoding them, so each token is encoded for its own context:
+// Encode::content() for text between tags, Attributes::render() for attribute values.
+echo Template::render(
+    "{label}\n{input}\n{error}",
+    [
+        '{label}' => '<label for="signin-email">' . Encode::content('E-mail & login') . '</label>',
+        '{input}' => '<input' . Attributes::render($attributes) . '>',
+        '{error}' => '<p id="signin-email-error">' . Encode::content('Use a <real> address.') . '</p>',
+    ],
+);
 ```
 
-#### Advanced: DOM & SVG Integration
+```html
+<label for="signin-email">E-mail &amp; login</label>
+<input class="form-control is-invalid" id="signin-email" name="SignIn[email]" type="email" value="ada &quot;the countess&quot; &lt;ada@example.com&gt;" required aria-describedby="signin-email-error">
+<p id="signin-email-error">Use a &lt;real&gt; address.</p>
+```
 
-When working with `DOMDocument`, `SimpleXMLElement`, or other XML/SVG builders, you should not use pre-escaped strings to avoid "double escaping" (for example, `&amp;lt;`).
+The attributes come out in the package's priority order (`class`, `id`, `name`, `type`, ...), not in insertion order,
+and `required` renders as a bare boolean attribute.
 
-Use `Attributes::normalizeAttributes()` with `encode: false` to get a flat array of raw values ready for insertion.
+The same helpers cover the other outcomes:
 
 ```php
-use UIAwesome\Html\Helper\Attributes;
+// Text between tags keeps its quotes; a quoted attribute value has them encoded.
+echo Encode::content('Tom & "Jerry"');
+// Tom &amp; "Jerry"
+echo Encode::value('Tom & "Jerry"');
+// Tom &amp; &quot;Jerry&quot;
 
-$attributes = [
-    'class' => ['icon', ButtonType::PRIMARY],
-    'data-config' => ['key' => '<val>'],
-    'title' => '<Safe Title>',
-];
+// Existing entities are encoded again by default; pass `false` only for content that is already encoded.
+echo Encode::content('Tom &amp; Jerry');
+// Tom &amp;amp; Jerry
+echo Encode::content('Tom &amp; Jerry', false);
+// Tom &amp; Jerry
 
-// Get raw values (encode: `false`)
-$rawAttributes = Attributes::normalizeAttributes($attributes, encode: false);
-// ['class' => 'icon btn-primary', 'data-config' => '{"key":"<val>"}', 'title' => '<Safe Title>']
+// A variant is validated against its allow-list before it is formatted into a class name.
+echo CSSClass::render('lg', 'btn-%s', ['sm', 'md', 'lg']);
+// btn-lg
 
-// Perfect for DOMDocument
-foreach ($rawAttributes as $name => $value) {
-    // Boolean attributes are represented by their presence.
-    if ($value === true) {
-        $domElement->setAttribute($name, $name);
-        continue;
-    }
+// DOM and XML APIs encode values themselves: normalize without encoding to avoid double escaping.
+Attributes::normalizeAttributes(['title' => 'Tom & "Jerry"', 'data' => ['id' => 7]], encode: false);
+// ['title' => 'Tom & "Jerry"', 'data-id' => '7']
 
-    // DOMDocument handles the escaping automatically here.
-    $domElement->setAttribute($name, $value);
-}
+// A value outside the allowed list throws InvalidArgumentException.
+Validator::oneOf('range', InputType::cases(), 'type');
+
+// Encoding is not sanitization: a `javascript:` URL is rendered as given. Validate URLs, event handlers and styles
+// for their destination before rendering them.
+echo Attributes::render(['href' => 'javascript:alert(1)']);
+//  href="javascript:alert(1)"
 ```
 
-#### Managing CSS classes
-
-Allows you to merge, add, or override CSS classes within an attributes array smartly.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use UIAwesome\Html\Helper\CSSClass;
-
-$attributes = ['class' => 'base-class'];
-
-// add new classes (merges efficiently)
-CSSClass::add($attributes, ['text-center', 'mt-5']);
-
-// override existing classes
-CSSClass::add($attributes, 'alert alert-danger', true);
-
-echo $attributes['class'];
-// alert alert-danger
-```
-
-#### Encoding
-
-Encodes HTML text and quoted attribute values. Encoding does not validate URL schemes or sanitize JavaScript or CSS.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use UIAwesome\Html\Helper\Encode;
-
-// safe Content
-echo Encode::content('<script>alert("xss")</script>');
-// &lt;script&gt;alert("xss")&lt;/script&gt;
-
-// safe Attribute Value
-echo Encode::value('Name "Quote"');
-// Name &quot;Quote&quot;
-```
-
-#### Enum normalization
-
-Normalizes enum values and arrays without validating them against an allowed set. Use `Validator::oneOf()` for allowed-value validation.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use App\Enums\Status;
-use UIAwesome\Html\Helper\Enum;
-
-// normalize array of Enums
-$result = Enum::normalizeArray([Status::ACTIVE, Status::INACTIVE]);
-// ['active', 'inactive']
-
-// normalize mixed array
-$result = Enum::normalizeArray(['foo', Status::ACTIVE, 42]);
-// ['foo', 'active', 42]
-
-// normalize value from Enum
-Enum::normalizeValue(Status::ACTIVE);
-// 'active'
-
-// normalize value from mixed
-Enum::normalizeValue('foo');
-// 'foo'
-```
-
-#### Form naming & IDs
-
-Generates standard PHP form names and valid HTML IDs, handling arrayable and nested properties effortlessly.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use UIAwesome\Html\Helper\Naming;
-
-// generate input name (Nested)
-echo Naming::generateInputName('User', 'profile[0][email]');
-// User[profile][0][email]
-
-// generate input ID (Sanitized)
-echo Naming::generateInputId('User', 'profile[0][email]');
-// user-profile-0-email
-
-// convert regex to pattern
-echo Naming::convertToPattern('/^[a-z]+$/i');
-// ^[a-z]+$
-```
-
-#### Template rendering
-
-Performs clean token replacement with normalized line endings.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use UIAwesome\Html\Helper\Template;
-
-echo Template::render("Hello, {name}!", ['{name}' => 'Yii3']);
-// Hello, Yii3!
-```
-
-#### Line break normalization
-
-Collapses multiple line breaks into a single `\n`, useful for cleaning up user input or generated text.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use UIAwesome\Html\Helper\LineBreakNormalizer;
-
-echo LineBreakNormalizer::normalize("Hello\n\n\nWorld");
-// Hello\nWorld
-```
-
-#### Validation
-
-Enforces strict types and approved values for your HTML logic.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use UIAwesome\Html\Helper\Validator;
-
-// validate integer-like string
-$isValid = Validator::intLike('123', 0, 1000);
-
-// validate against allowed list (supports Enums)
-Validator::oneOf('sm', ['sm', 'md', 'lg'], 'size');
-// passes
-
-// validate positive-like number
-$isPositive = Validator::positiveLike('42.5', 0, 100);
-// true
-
-// validate SVG offset-like values (ratio: 0..1, percent: 0%..100%)
-$isOffsetValid = Validator::offsetLike('50%');
-// true
-```
+The [usage examples](https://github.com/ui-awesome/html-helper/blob/main/docs/examples.md) cover each helper in turn,
+including `Enum`, `Naming` patterns and IDs, `LineBreakNormalizer` and the numeric validators.
 
 ## Documentation
 
@@ -409,19 +152,23 @@ Practical guides for framework-independent HTML helpers and their development ch
 - 🧪 [Testing guide](https://github.com/ui-awesome/html-helper/blob/main/docs/testing.md)
 - 🔄 [Upgrade guide](UPGRADE.md)
 
+The guides and the [API reference](https://yii2-framework.github.io/docs/extensions/html-helper/reference/) generated
+from the PHPDoc in `src/` are published at <https://yii2-framework.github.io/docs/extensions/html-helper/>.
+
 ## AI assistance
 
 AI agents: read the [documentation index](https://yii2-framework.github.io/docs/llms.txt) and fetch the Markdown version
 of a page by appending `index.md` to its URL. The
-[AI agents guide](https://github.com/yii2-framework/docs/blob/main/src/content/docs/project/ai-agents.md) covers skill
-installation, client setup and verification.
+[AI agents guide](https://yii2-framework.github.io/docs/project/ai-agents/) covers skill installation, client setup and
+verification.
 
-- 🤖 [`ui-awesome-html-helper` skill](https://github.com/ui-awesome/html-helper/blob/main/docs/agents.md):
-  attribute rendering, context-aware encoding, CSS classes,
-  form naming and template composition.
+- 🤖 [`ui-awesome-html-helper` skill](https://github.com/ui-awesome/html-helper/blob/main/docs/agents.md): attribute
+  rendering, context-aware encoding, CSS classes, form naming and template composition.
 
-See the [repository guides](#documentation), the [skill source](skills/ui-awesome-html-helper/SKILL.md), the source PHPDoc and
-the [changelog](CHANGELOG.md). This package is framework-independent; no Yii application skill is required.
+If the hosted documentation is unavailable or does not match the installed version, use the installed source PHPDoc,
+[repository guides](#documentation), [skill source](skills/ui-awesome-html-helper/SKILL.md), and
+[changelog](CHANGELOG.md) for that revision. This package is framework-independent; no Yii application skill is
+required.
 
 ## Package information
 
@@ -439,6 +186,11 @@ the [changelog](CHANGELOG.md). This package is framework-independent; no Yii app
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ui-awesome/html-helper/badge?style=for-the-badge)](https://scorecard.dev/viewer/?uri=github.com/ui-awesome/html-helper)
 [![Zizmor](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-helper/security.yml?style=for-the-badge&label=Zizmor&logo=github)](https://github.com/ui-awesome/html-helper/actions/workflows/security.yml)
+
+## Benchmarks
+
+[![Tally](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-helper/benchmark.yml?style=for-the-badge&label=Tally&logo=github)](https://github.com/ui-awesome/html-helper/actions/workflows/benchmark.yml)
+[![PHPBench](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-helper/benchmark.yml?style=for-the-badge&label=PHPBench&logo=github)](https://github.com/ui-awesome/html-helper/actions/workflows/benchmark.yml)
 
 ## Built with AI
 

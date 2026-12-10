@@ -6,8 +6,8 @@ HTML Helper is framework-agnostic and requires PHP 8.3 or newer and the `mbstrin
 composer require ui-awesome/html-helper:^0.7
 ```
 
-Load the application's Composer autoloader and use the `UIAwesome\Html\Helper` namespace. No Yii framework,
-frontend build, JavaScript assets, or service configuration is required.
+Load the application's Composer autoloader and use the `UIAwesome\Html\Helper` namespace. No Yii framework, frontend
+build, JavaScript assets, or service configuration is required.
 
 ```php
 <?php

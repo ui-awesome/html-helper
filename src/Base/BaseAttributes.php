@@ -7,7 +7,10 @@ namespace UIAwesome\Html\Helper\Base;
 use Closure;
 use UIAwesome\Html\Helper\{Encode, Enum};
 
+use function array_intersect_key;
 use function array_map;
+use function array_replace;
+use function count;
 use function implode;
 use function is_array;
 use function is_bool;
@@ -17,7 +20,6 @@ use function json_encode;
 use function preg_match;
 use function rtrim;
 use function str_starts_with;
-use function uksort;
 
 /**
  * Provides reusable normalization and rendering for HTML attribute arrays.
@@ -38,7 +40,8 @@ abstract class BaseAttributes
     /**
      * @var array<string, int> Maps HTML attributes to their rendering order priority.
      *
-     * Lower numbers indicate higher priority in the rendered output.
+     * Lower numbers indicate higher priority in the rendered output. Entries must be declared in ascending priority
+     * order: {@see sortAttributes()} returns the prioritized attributes in declaration order.
      */
     private const array ORDER_MAP = [
         'class' => 0,
@@ -113,7 +116,10 @@ abstract class BaseAttributes
 
         foreach ($sorted as $name => $values) {
             if (is_string($name) && $values !== '' && $values !== null && self::isValidAttributeName($name)) {
-                $processed = self::normalizeAttributeValue($name, $values, $encode);
+                // plain strings need no normalization beyond encoding
+                $processed = is_string($values)
+                    ? ($encode ? Encode::value($values) : $values)
+                    : self::normalizeAttributeValue($name, $values, $encode);
 
                 if (is_array($processed)) {
                     foreach ($processed as $key => $value) {
@@ -394,20 +400,20 @@ abstract class BaseAttributes
      * Attributes not present in the priority map are ordered after the prioritized attributes, preserving their
      * original order among themselves.
      *
+     * The prioritized attributes are returned in the order in which {@see ORDER_MAP} declares them, so its entries must
+     * be declared in ascending priority order.
+     *
      * @param mixed[] $attributes Associative array of attribute names and values to sort.
      *
      * @return mixed[] Sorted an associative array of attributes, ready for rendering.
      */
     private static function sortAttributes(array $attributes): array
     {
-        uksort(
-            $attributes,
-            static fn(
-                string $a,
-                string $b,
-            ): int => (self::ORDER_MAP[$a] ?? PHP_INT_MAX) <=> (self::ORDER_MAP[$b] ?? PHP_INT_MAX),
-        );
+        if (count($attributes) < 2) {
+            // @infection-ignore-all equivalent: sorting fewer than two attributes returns them unchanged.
+            return $attributes;
+        }
 
-        return $attributes;
+        return array_replace(array_intersect_key(self::ORDER_MAP, $attributes), $attributes);
     }
 }

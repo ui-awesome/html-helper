@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace UIAwesome\Html\Helper\Base;
 
+use Stringable;
+
 use function explode;
 use function implode;
 use function str_replace;
@@ -20,7 +22,9 @@ abstract class BaseTemplate
      * Converts literal `\n` sequences to line breaks and removes empty lines after substitution.
      *
      * @param string $template Template string containing tokens to be replaced.
-     * @param mixed[] $tokenValues Associative array of token replacements.
+     * @param array $tokenValues Token replacements keyed by token. Every value must be castable to `string`.
+     *
+     * @phpstan-param array<string, bool|float|int|string|Stringable|null> $tokenValues
      *
      * @return string Rendered template string with substituted values.
      */

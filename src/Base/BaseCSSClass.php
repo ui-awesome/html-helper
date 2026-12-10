@@ -10,6 +10,7 @@ use UIAwesome\Html\Helper\{Enum, Validator};
 use UnitEnum;
 
 use function array_unique;
+use function explode;
 use function implode;
 use function is_array;
 use function is_string;
@@ -22,6 +23,20 @@ use function sprintf;
  */
 abstract class BaseCSSClass
 {
+    /**
+     * Regular expression for class lists that need no per-class validation.
+     *
+     * Matches ASCII class names separated by single spaces, without leading or trailing whitespace. Every character it
+     * accepts in a class name is accepted by {@see VALID_CSS_CLASS_PATTERN} and is not whitespace, so splitting a
+     * matching list on spaces returns the classes that the general path returns.
+     */
+    private const string SAFE_CLASS_LIST_PATTERN = <<<'REGEX'
+        /^
+        [A-Za-z0-9_:\/.\[\]()%\#,=+~'?-]++              # first class name
+        (?:\x20[A-Za-z0-9_:\/.\[\]()%\#,=+~'?-]++)*+    # each further class name, after a single space
+        $/xD
+        REGEX;
+
     /**
      * Regular expression for validating supported CSS class names.
      *
@@ -196,13 +211,23 @@ abstract class BaseCSSClass
     /**
      * Splits a space-separated string of CSS classes into a validated array.
      *
+     * Splits a list that matches {@see SAFE_CLASS_LIST_PATTERN} on single spaces; splits any other list on whitespace
+     * and validates each class.
+     *
      * @param string|Stringable $classes Space-separated CSS class string.
      *
      * @return list<string> Array of validated CSS class names.
      */
     private static function splitStringClasses(string|Stringable $classes): array
     {
-        $splitClasses = preg_split('/\s+/', (string) $classes, -1, PREG_SPLIT_NO_EMPTY);
+        $classList = (string) $classes;
+
+        if (preg_match(self::SAFE_CLASS_LIST_PATTERN, $classList) === 1) {
+            // @infection-ignore-all equivalent: the general path returns the same classes for a safe list.
+            return explode(' ', $classList);
+        }
+
+        $splitClasses = preg_split('/\s+/', $classList, -1, PREG_SPLIT_NO_EMPTY);
 
         $classParts = $splitClasses === false ? [] : $splitClasses;
         $validated = [];

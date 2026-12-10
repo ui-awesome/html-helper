@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## 0.7.8 Under development
 
 - chore: update `.gitattributes` and `.gitignore` for improved file handling and exclusions.
+- perf: restore BSD-3-Clause detection without changing terms, optimize attribute/class rendering, and add Tally/PHPBench base/head benchmarks.
 
 ## 0.7.7 November 15, 2026
 

@@ -59,6 +59,9 @@ reports
 # stryker (if present)
 .stryker-tmp
 
+# tally results at the path its suggested commands use (if present)
+/tmp/tally/
+
 # vagrant (if present)
 .vagrant
 
