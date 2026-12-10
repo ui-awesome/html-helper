@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace UIAwesome\Html\Helper\Tests\Provider;
 
+use Stringable;
+
 /**
  * Data provider for {@see \UIAwesome\Html\Helper\Tests\TemplateTest} test cases.
  */
@@ -65,6 +67,97 @@ final class TemplateProvider
                 'tokens' => ['{token1}' => 'A', '{token2}' => 'B', '{token3}' => 'C'],
                 'expected' => 'Line 1: A' . PHP_EOL . 'Line 2: B' . PHP_EOL . 'Line 3: C',
                 'message' => 'CRLF line endings must be normalized correctly',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<
+     *   string,
+     *   array{
+     *     template: string,
+     *     tokens: array<string, bool|float|int|string|Stringable|null>,
+     *     expected: string,
+     *     message: string,
+     *   },
+     * >
+     */
+    public static function tokenValueCases(): array
+    {
+        return [
+            'boolean token values' => [
+                'template' => "{a}\n{b}\n{c}",
+                'tokens' => ['{a}' => true, '{b}' => false, '{c}' => 'x'],
+                'expected' => "1\nx",
+                'message' => "Value 'true' must render as '1' and 'false' must remove its line.",
+            ],
+            'float token value' => [
+                'template' => '{a}',
+                'tokens' => ['{a}' => 1.5],
+                'expected' => '1.5',
+                'message' => 'Float value must render as its string form.',
+            ],
+            'indented token line' => [
+                'template' => '  {a}',
+                'tokens' => ['{a}' => 'x'],
+                'expected' => '  x',
+                'message' => 'Indentation around the token must be preserved.',
+            ],
+            'integer token values' => [
+                'template' => "{a}\n{b}",
+                'tokens' => ['{a}' => 0, '{b}' => 42],
+                'expected' => "0\n42",
+                'message' => "Integer values, including '0', must keep their lines.",
+            ],
+            'null token value' => [
+                'template' => "{a}\n{b}",
+                'tokens' => ['{a}' => null, '{b}' => 'x'],
+                'expected' => 'x',
+                'message' => "Value 'null' must remove its line.",
+            ],
+            'stringable token value' => [
+                'template' => "{a}\n{b}",
+                'tokens' => [
+                    '{a}' => new class {
+                        public function __toString(): string
+                        {
+                            return 's';
+                        }
+                    },
+                    '{b}' => '',
+                ],
+                'expected' => 's',
+                'message' => 'Stringable value must render as its string.',
+            ],
+            'token that prefixes another token' => [
+                'template' => "{a}\n{a}b",
+                'tokens' => ['{a}' => 'x', '{a}b' => 'y'],
+                'expected' => "x\ny",
+                'message' => 'Longest token must win on each line.',
+            ],
+            'token value that looks like a token' => [
+                'template' => "{a}\n{b}",
+                'tokens' => ['{a}' => '{b}', '{b}' => 'B'],
+                'expected' => "{b}\nB",
+                'message' => 'Substituted text must not be substituted again.',
+            ],
+            'token value with blank lines' => [
+                'template' => "{a}\n{b}",
+                'tokens' => ['{a}' => "x\n\ny", '{b}' => 'z'],
+                'expected' => "x\n\ny\nz",
+                'message' => 'Blank lines inside a value must be preserved.',
+            ],
+            'token value with surrounding whitespace' => [
+                'template' => '{a}',
+                'tokens' => ['{a}' => '  x  '],
+                'expected' => '  x  ',
+                'message' => 'Whitespace around a value must be preserved.',
+            ],
+            'token without a value' => [
+                'template' => "{a}\n{missing}",
+                'tokens' => ['{a}' => 'x'],
+                'expected' => "x\n{missing}",
+                'message' => 'Token without a value must stay literal.',
             ],
         ];
     }

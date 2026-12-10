@@ -156,6 +156,23 @@ final class ValidatorTest extends TestCase
         );
     }
 
+    /**
+     * @param list<mixed> $allowed
+     */
+    #[DataProviderExternal(ValidatorProvider::class, 'oneOfUnsupportedAllowedItem')]
+    public function testThrowInvalidArgumentExceptionForUnsupportedAllowedItem(
+        int|string|Stringable|UnitEnum|null $value,
+        array $allowed,
+    ): void {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            Message::VALUE_SHOULD_BE_ARRAY_SCALAR_NULL_ENUM->getMessage('object'),
+        );
+
+        // @phpstan-ignore argument.type
+        Validator::oneOf($value, $allowed, 'attribute');
+    }
+
     private static function stringable(string $value): Stringable
     {
         return new class ($value) implements Stringable {

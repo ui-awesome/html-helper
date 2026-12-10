@@ -24,6 +24,7 @@ use UnitEnum;
 use function array_column;
 use function array_keys;
 use function count;
+use function implode;
 use function in_array;
 use function intdiv;
 use function is_array;
@@ -89,6 +90,14 @@ final class Corpus
         'template-element' => ['template-render', 100],
         'template-field' => ['template-render', 50],
         'validator-one-of' => ['validator-one-of', 50],
+        'validator-one-of-empty-medium' => ['validator-one-of', 50],
+        'validator-one-of-empty-large' => ['validator-one-of', 15],
+        'validator-one-of-int-list' => ['validator-one-of', 100],
+        'validator-one-of-pure-enum' => ['validator-one-of', 100],
+        'validator-one-of-stringable-item' => ['validator-one-of', 100],
+        'validator-one-of-reject-small' => ['validator-one-of-reject', 60],
+        'validator-one-of-reject-medium' => ['validator-one-of-reject', 40],
+        'validator-one-of-reject-large' => ['validator-one-of-reject', 12],
         'validator-numeric' => ['validator-numeric', 50],
     ];
 
@@ -169,6 +178,7 @@ final class Corpus
             'naming-input-name-id' => self::inputNamesAndIds($batch),
             'template-render' => self::renderTemplates($batch),
             'validator-numeric' => self::validateNumbers($batch),
+            'validator-one-of-reject' => self::rejectOneOf($batch),
             default => self::validateOneOf($batch),
         };
     }
@@ -2610,6 +2620,31 @@ final class Corpus
     }
 
     /**
+     * Returns the message that rejects a value missing from an allow-list of string-backed enum cases.
+     *
+     * Built from the message format and the case values, without the helpers under measurement.
+     *
+     * @param string $value Rejected value.
+     * @param string $argumentName Argument name reported by the message.
+     * @param list<ButtonSize|InputType|Role> $allowed Allow-list of the call.
+     */
+    private static function notInList(string $value, string $argumentName, array $allowed): string
+    {
+        $values = [];
+
+        foreach ($allowed as $case) {
+            $values[] = $case->value;
+        }
+
+        return sprintf(
+            "Value '%s' is not in the list of valid values for '%s': '%s'.",
+            $value,
+            $argumentName,
+            implode("', '", $values),
+        );
+    }
+
+    /**
      * Returns the distinct inputs of a case, each with its expected output.
      *
      * @throws InvalidArgumentException if the name is unknown.
@@ -2658,8 +2693,43 @@ final class Corpus
             'template-field' => self::templateField(),
             'validator-numeric' => self::validatorNumeric(),
             'validator-one-of' => self::validatorOneOf(),
+            'validator-one-of-empty-large' => self::validatorOneOfEmptyLarge(),
+            'validator-one-of-empty-medium' => self::validatorOneOfEmptyMedium(),
+            'validator-one-of-int-list' => self::validatorOneOfIntList(),
+            'validator-one-of-pure-enum' => self::validatorOneOfPureEnum(),
+            'validator-one-of-reject-large' => self::validatorOneOfRejectLarge(),
+            'validator-one-of-reject-medium' => self::validatorOneOfRejectMedium(),
+            'validator-one-of-reject-small' => self::validatorOneOfRejectSmall(),
+            'validator-one-of-stringable-item' => self::validatorOneOfStringableItem(),
             default => throw new InvalidArgumentException(sprintf('Unknown case "%s".', $case)),
         };
+    }
+
+    /**
+     * Validates values that allow-lists reject.
+     *
+     * @param list<mixed> $batch Inputs of `validator-one-of-reject` cases.
+     *
+     * @return list<string|null> Exception message of each call, or `null` for a call that returned.
+     */
+    private static function rejectOneOf(array $batch): array
+    {
+        $results = [];
+
+        foreach ($batch as $item) {
+            /** @var array{int|string|Stringable|UnitEnum|null, list<scalar|UnitEnum|null>, string|UnitEnum} $item */
+            [$value, $allowed, $argumentName] = $item;
+
+            try {
+                Validator::oneOf($value, $allowed, $argumentName);
+
+                $results[] = null;
+            } catch (InvalidArgumentException $exception) {
+                $results[] = $exception->getMessage();
+            }
+        }
+
+        return $results;
     }
 
     /**
@@ -2912,7 +2982,7 @@ final class Corpus
     }
 
     /**
-     * Validates values against allow-lists; every value of the corpus is allowed.
+     * Validates values against allow-lists; every value of these cases passes.
      *
      * @param list<mixed> $batch Inputs of `validator-one-of` cases.
      *
@@ -3154,6 +3224,243 @@ final class Corpus
                     HeadingLevel::FOUR,
                     HeadingLevel::cases(),
                     InputType::NUMBER,
+                ],
+                true,
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of `null` and `''` against the 99 cases of {@see Role}, which the allow-list normalizes before the empty
+     * value returns.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfEmptyLarge(): array
+    {
+        return [
+            [
+                [
+                    null,
+                    Role::cases(),
+                    'role',
+                ],
+                true,
+            ],
+            [
+                [
+                    '',
+                    Role::cases(),
+                    'role',
+                ],
+                true,
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of `null` and `''` against the 22 cases of {@see InputType}, which the allow-list normalizes before the
+     * empty value returns.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfEmptyMedium(): array
+    {
+        return [
+            [
+                [
+                    null,
+                    InputType::cases(),
+                    'type',
+                ],
+                true,
+            ],
+            [
+                [
+                    '',
+                    InputType::cases(),
+                    'type',
+                ],
+                true,
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of integers against an allow-list of plain integers, which no enum or string shortcut covers.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfIntList(): array
+    {
+        return [
+            [
+                [
+                    1,
+                    [
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                    ],
+                    'level',
+                ],
+                true,
+            ],
+            [
+                [
+                    4,
+                    [
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                    ],
+                    'level',
+                ],
+                true,
+            ],
+            [
+                [
+                    6,
+                    [
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                    ],
+                    'level',
+                ],
+                true,
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of a pure enum and case names against the cases of {@see Alignment}, normalized to their names.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfPureEnum(): array
+    {
+        return [
+            [
+                [
+                    Alignment::START,
+                    Alignment::cases(),
+                    'align',
+                ],
+                true,
+            ],
+            [
+                [
+                    'CENTER',
+                    Alignment::cases(),
+                    'align',
+                ],
+                true,
+            ],
+            [
+                [
+                    'END',
+                    Alignment::cases(),
+                    'align',
+                ],
+                true,
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of a value missing from the 99 cases of {@see Role}, with the message that rejects it.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfRejectLarge(): array
+    {
+        return [
+            [
+                [
+                    'tab-list',
+                    Role::cases(),
+                    'role',
+                ],
+                self::notInList('tab-list', 'role', Role::cases()),
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of a value missing from the 22 cases of {@see InputType}, with the message that rejects it.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfRejectMedium(): array
+    {
+        return [
+            [
+                [
+                    'datetime',
+                    InputType::cases(),
+                    'type',
+                ],
+                self::notInList('datetime', 'type', InputType::cases()),
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of a value missing from the 3 cases of {@see ButtonSize}, with the message that rejects it.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfRejectSmall(): array
+    {
+        return [
+            [
+                [
+                    'xl',
+                    ButtonSize::cases(),
+                    'size',
+                ],
+                self::notInList('xl', 'size', ButtonSize::cases()),
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of a string and an enum against an allow-list of `Stringable` items, converted on every call.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfStringableItem(): array
+    {
+        $allowed = [
+            self::stringable('sm'),
+            self::stringable('md'),
+            self::stringable('lg'),
+        ];
+
+        return [
+            [
+                [
+                    'md',
+                    $allowed,
+                    'size',
+                ],
+                true,
+            ],
+            [
+                [
+                    ButtonSize::LARGE,
+                    $allowed,
+                    'size',
                 ],
                 true,
             ],

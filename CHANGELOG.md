@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 0.7.9 Under development
 
+- perf: optimize `Validator::oneOf()` allow-list normalization and add benchmark cases for its rejection and fallback paths.
+
 ## 0.7.8 December 10, 2026
 
 - chore: update `.gitattributes` and `.gitignore` for improved file handling and exclusions.

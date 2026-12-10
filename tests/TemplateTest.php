@@ -7,8 +7,12 @@ namespace UIAwesome\Html\Helper\Tests;
 use PHPForge\Support\LineEndingNormalizer;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
+use Stringable;
 use UIAwesome\Html\Helper\Template;
 use UIAwesome\Html\Helper\Tests\Provider\TemplateProvider;
+
+use function restore_error_handler;
+use function set_error_handler;
 
 /**
  * Unit tests for the {@see Template} helper.
@@ -18,6 +22,36 @@ use UIAwesome\Html\Helper\Tests\Provider\TemplateProvider;
 #[Group('helper')]
 final class TemplateTest extends TestCase
 {
+    public function testRenderKeepsPhpWarningForEmptyTokenKey(): void
+    {
+        $levels = [];
+
+        set_error_handler(
+            static function (int $level) use (&$levels): bool {
+                $levels[] = $level;
+
+                return true;
+            },
+        );
+
+        try {
+            $result = Template::render('{a}', ['' => 'x', '{a}' => 'y']);
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame(
+            'y',
+            $result,
+            'Empty token key must not change the output.',
+        );
+        self::assertSame(
+            [E_WARNING],
+            $levels,
+            "Empty token key must raise exactly one 'E_WARNING'.",
+        );
+    }
+
     /**
      * @param array<string, string> $tokens
      */
@@ -63,6 +97,19 @@ final class TemplateTest extends TestCase
             ),
             'CRLF templates must produce clean output',
         );
+    }
+
+    /**
+     * @param array<string, bool|float|int|string|Stringable|null> $tokens
+     */
+    #[DataProviderExternal(TemplateProvider::class, 'tokenValueCases')]
+    public function testRenderSubstitutesTokenValues(
+        string $template,
+        array $tokens,
+        string $expected,
+        string $message,
+    ): void {
+        self::assertSame($expected, Template::render($template, $tokens), $message);
     }
 
     public function testRenderTemplateWithActualNewlines(): void
