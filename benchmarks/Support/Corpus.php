@@ -2706,7 +2706,7 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{string, mixed[]} $item */
+            /** @var array{string, array<string, string>} $item */
             [$template, $tokenValues] = $item;
 
             $results[] = Template::render($template, $tokenValues);
