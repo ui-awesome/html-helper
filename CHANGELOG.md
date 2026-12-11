@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 0.7.9 Under development
+## 0.7.9 December 10, 2026
 
 - perf: optimize `Validator::oneOf()` allow-list normalization and add benchmark cases for its rejection and fallback paths.
 - feat: add `Validator::oneOfEnum()` to validate a value against a backed enum class without building the list of its cases.
