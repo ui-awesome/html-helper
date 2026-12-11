@@ -62,8 +62,10 @@ only when the required page is unknown; do not load a complete API catalogue for
   delimiters/modifiers; verify browser pattern semantics rather than claiming PHP and HTML regexes are equivalent.
 - `Validator` methods differ: predicate methods return booleans, while allowed-value validation may throw.
   `Validator::oneOf()` returns for `null` and an empty string without testing membership; that is not a bug. The allowed
-  list is still normalized first, so an invalid allowed item throws even then. Verify the installed signature,
-  enum/Stringable normalization, bounds, and invalid-input behavior for the selected method.
+  list is still normalized first, so an invalid allowed item throws even then. `Validator::oneOfEnum()` takes a backed
+  enum class instead of its cases and gives the same result without building that list; a pure enum still needs
+  `oneOf()` with its cases. Verify the installed signature, enum/Stringable normalization, bounds, and invalid-input
+  behavior for the selected method.
 
 ## Verify the integration
 

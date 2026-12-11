@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UIAwesome\Html\Helper\Benchmarks\Support;
 
+use BackedEnum;
 use Closure;
 use InvalidArgumentException;
 use Stringable;
@@ -98,6 +99,13 @@ final class Corpus
         'validator-one-of-reject-small' => ['validator-one-of-reject', 60],
         'validator-one-of-reject-medium' => ['validator-one-of-reject', 40],
         'validator-one-of-reject-large' => ['validator-one-of-reject', 12],
+        'validator-one-of-enum' => ['validator-one-of-enum', 100],
+        'validator-one-of-enum-empty' => ['validator-one-of-enum', 150],
+        'validator-one-of-enum-instance' => ['validator-one-of-enum', 100],
+        'validator-one-of-enum-stringable' => ['validator-one-of-enum', 150],
+        'validator-one-of-enum-reject-medium' => ['validator-one-of-enum-reject', 15],
+        'validator-one-of-enum-reject-large' => ['validator-one-of-enum-reject', 5],
+        'validator-one-of-enum-reject-type' => ['validator-one-of-enum-reject', 8],
         'validator-numeric' => ['validator-numeric', 50],
     ];
 
@@ -178,6 +186,8 @@ final class Corpus
             'naming-input-name-id' => self::inputNamesAndIds($batch),
             'template-render' => self::renderTemplates($batch),
             'validator-numeric' => self::validateNumbers($batch),
+            'validator-one-of-enum' => self::validateOneOfEnum($batch),
+            'validator-one-of-enum-reject' => self::rejectOneOfEnum($batch),
             'validator-one-of-reject' => self::rejectOneOf($batch),
             default => self::validateOneOf($batch),
         };
@@ -2620,13 +2630,13 @@ final class Corpus
     }
 
     /**
-     * Returns the message that rejects a value missing from an allow-list of string-backed enum cases.
+     * Returns the message that rejects a value missing from an allow-list of backed enum cases.
      *
      * Built from the message format and the case values, without the helpers under measurement.
      *
      * @param string $value Rejected value.
      * @param string $argumentName Argument name reported by the message.
-     * @param list<ButtonSize|InputType|Role> $allowed Allow-list of the call.
+     * @param list<ButtonSize|HeadingLevel|InputType|Role> $allowed Allow-list of the call.
      */
     private static function notInList(string $value, string $argumentName, array $allowed): string
     {
@@ -2694,6 +2704,13 @@ final class Corpus
             'validator-numeric' => self::validatorNumeric(),
             'validator-one-of' => self::validatorOneOf(),
             'validator-one-of-empty-large' => self::validatorOneOfEmptyLarge(),
+            'validator-one-of-enum' => self::validatorOneOfEnum(),
+            'validator-one-of-enum-empty' => self::validatorOneOfEnumEmpty(),
+            'validator-one-of-enum-instance' => self::validatorOneOfEnumInstance(),
+            'validator-one-of-enum-reject-large' => self::validatorOneOfEnumRejectLarge(),
+            'validator-one-of-enum-reject-medium' => self::validatorOneOfEnumRejectMedium(),
+            'validator-one-of-enum-reject-type' => self::validatorOneOfEnumRejectType(),
+            'validator-one-of-enum-stringable' => self::validatorOneOfEnumStringable(),
             'validator-one-of-empty-medium' => self::validatorOneOfEmptyMedium(),
             'validator-one-of-int-list' => self::validatorOneOfIntList(),
             'validator-one-of-pure-enum' => self::validatorOneOfPureEnum(),
@@ -2722,6 +2739,33 @@ final class Corpus
 
             try {
                 Validator::oneOf($value, $allowed, $argumentName);
+
+                $results[] = null;
+            } catch (InvalidArgumentException $exception) {
+                $results[] = $exception->getMessage();
+            }
+        }
+
+        return $results;
+    }
+
+    /**
+     * Validates values that enum classes reject.
+     *
+     * @param list<mixed> $batch Inputs of `validator-one-of-enum-reject` cases.
+     *
+     * @return list<string|null> Exception message of each call, or `null` for a call that returned.
+     */
+    private static function rejectOneOfEnum(array $batch): array
+    {
+        $results = [];
+
+        foreach ($batch as $item) {
+            /** @var array{int|string|Stringable|UnitEnum|null, class-string<BackedEnum>, string|UnitEnum} $item */
+            [$value, $enum, $argumentName] = $item;
+
+            try {
+                Validator::oneOfEnum($value, $enum, $argumentName);
 
                 $results[] = null;
             } catch (InvalidArgumentException $exception) {
@@ -3005,6 +3049,29 @@ final class Corpus
     }
 
     /**
+     * Validates values against the cases of enum classes; every value of these cases passes.
+     *
+     * @param list<mixed> $batch Inputs of `validator-one-of-enum` cases.
+     *
+     * @return list<bool> `true` for each call that returned without an exception.
+     */
+    private static function validateOneOfEnum(array $batch): array
+    {
+        $results = [];
+
+        foreach ($batch as $item) {
+            /** @var array{int|string|Stringable|UnitEnum|null, class-string<BackedEnum>, string|UnitEnum} $item */
+            [$value, $enum, $argumentName] = $item;
+
+            Validator::oneOfEnum($value, $enum, $argumentName);
+
+            $results[] = true;
+        }
+
+        return $results;
+    }
+
+    /**
      * Pairs of integer-like, decimal, signed, exponent, percentage and `Stringable` values with and without bounds.
      *
      * @return list<array{mixed, mixed}>
@@ -3280,6 +3347,254 @@ final class Corpus
                     '',
                     InputType::cases(),
                     'type',
+                ],
+                true,
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of the first, a middle and the last value of the 22 cases of {@see InputType} and the 99 cases of
+     * {@see Role}, and an integer of {@see HeadingLevel}, looked up by enum class.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfEnum(): array
+    {
+        return [
+            [
+                [
+                    'button',
+                    InputType::class,
+                    'type',
+                ],
+                true,
+            ],
+            [
+                [
+                    'number',
+                    InputType::class,
+                    'type',
+                ],
+                true,
+            ],
+            [
+                [
+                    'week',
+                    InputType::class,
+                    'type',
+                ],
+                true,
+            ],
+            [
+                [
+                    'alert',
+                    Role::class,
+                    'role',
+                ],
+                true,
+            ],
+            [
+                [
+                    'menubar',
+                    Role::class,
+                    'role',
+                ],
+                true,
+            ],
+            [
+                [
+                    'window',
+                    Role::class,
+                    'role',
+                ],
+                true,
+            ],
+            [
+                [
+                    4,
+                    HeadingLevel::class,
+                    'level',
+                ],
+                true,
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of `null` and `''` against the enum classes {@see InputType} and {@see Role}, returned before the lookup.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfEnumEmpty(): array
+    {
+        return [
+            [
+                [
+                    null,
+                    InputType::class,
+                    'type',
+                ],
+                true,
+            ],
+            [
+                [
+                    '',
+                    InputType::class,
+                    'type',
+                ],
+                true,
+            ],
+            [
+                [
+                    null,
+                    Role::class,
+                    'role',
+                ],
+                true,
+            ],
+            [
+                [
+                    '',
+                    Role::class,
+                    'role',
+                ],
+                true,
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of cases of the same enum and of another enum with a matching backing value, against the enum classes
+     * {@see InputType} and {@see Role}.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfEnumInstance(): array
+    {
+        return [
+            [
+                [
+                    InputType::EMAIL,
+                    InputType::class,
+                    'type',
+                ],
+                true,
+            ],
+            [
+                [
+                    Role::SEARCH,
+                    InputType::class,
+                    'type',
+                ],
+                true,
+            ],
+            [
+                [
+                    Role::MENUBAR,
+                    Role::class,
+                    'role',
+                ],
+                true,
+            ],
+            [
+                [
+                    InputType::CHECKBOX,
+                    Role::class,
+                    'role',
+                ],
+                true,
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of a value missing from the enum class {@see Role}, with the message that rejects it.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfEnumRejectLarge(): array
+    {
+        return [
+            [
+                [
+                    'tab-list',
+                    Role::class,
+                    'role',
+                ],
+                self::notInList('tab-list', 'role', Role::cases()),
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of a value missing from the enum class {@see InputType}, with the message that rejects it.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfEnumRejectMedium(): array
+    {
+        return [
+            [
+                [
+                    'datetime',
+                    InputType::class,
+                    'type',
+                ],
+                self::notInList('datetime', 'type', InputType::cases()),
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of an integer against the string-backed {@see InputType} and a numeric string against the integer-backed
+     * {@see HeadingLevel}, which `tryFrom()` refuses before the message is built, with the message that rejects each.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfEnumRejectType(): array
+    {
+        return [
+            [
+                [
+                    5,
+                    InputType::class,
+                    'type',
+                ],
+                self::notInList('5', 'type', InputType::cases()),
+            ],
+            [
+                [
+                    '4',
+                    HeadingLevel::class,
+                    'level',
+                ],
+                self::notInList('4', 'level', HeadingLevel::cases()),
+            ],
+        ];
+    }
+
+    /**
+     * Pairs of a `Stringable` against the enum classes {@see InputType} and {@see Role}.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function validatorOneOfEnumStringable(): array
+    {
+        return [
+            [
+                [
+                    self::stringable('email'),
+                    InputType::class,
+                    'type',
+                ],
+                true,
+            ],
+            [
+                [
+                    self::stringable('menubar'),
+                    Role::class,
+                    'role',
                 ],
                 true,
             ],

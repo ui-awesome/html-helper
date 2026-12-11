@@ -311,6 +311,28 @@ $size = 'md';
 Validator::oneOf($size, ['sm', 'md', 'lg'], 'size');
 ```
 
+### Validate a value against a backed enum
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use UIAwesome\Html\Helper\Validator;
+
+enum Size: string
+{
+    case LARGE = 'lg';
+    case MEDIUM = 'md';
+    case SMALL = 'sm';
+}
+
+$size = 'md';
+
+// Same result as `Validator::oneOf($size, Size::cases(), 'size')`, without building the list of cases.
+Validator::oneOfEnum($size, Size::class, 'size');
+```
+
 ### Validate integer-like values for pagination
 
 ```php
