@@ -134,6 +134,9 @@ Attributes::normalizeAttributes(['title' => 'Tom & "Jerry"', 'data' => ['id' => 
 // A value outside the allowed list throws InvalidArgumentException.
 Validator::oneOf('range', InputType::cases(), 'type');
 
+// For a backed enum, passing the enum class gives the same result without building the list of its cases.
+Validator::oneOfEnum('email', InputType::class, 'type');
+
 // Encoding is not sanitization: a `javascript:` URL is rendered as given. Validate URLs, event handlers and styles
 // for their destination before rendering them.
 echo Attributes::render(['href' => 'javascript:alert(1)']);

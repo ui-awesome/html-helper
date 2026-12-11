@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## 0.7.9 Under development
 
 - perf: optimize `Validator::oneOf()` allow-list normalization and add benchmark cases for its rejection and fallback paths.
+- feat: add `Validator::oneOfEnum()` to validate a value against a backed enum class without building the list of its cases.
 
 ## 0.7.8 December 10, 2026
 

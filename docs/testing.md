@@ -29,7 +29,7 @@ composer rector-check
 
 ## Benchmarks (Tally and PHPBench)
 
-Both suites run the same deterministic corpus, defined once in `benchmarks/Support/Corpus.php`. Each of its 47 cases is
+Both suites run the same deterministic corpus, defined once in `benchmarks/Support/Corpus.php`. Each of its 54 cases is
 a batch of calls to one public helper, weighted towards attribute rendering: typical tags, tags with one, four and eight
 flat attributes, a tag with many attributes, `class`, `style`, `data` and `aria` arrays, boolean, `null`, enum, escaped
 and multibyte values, SVG paths, and pages of 1,000 tags with Bootstrap and Tailwind class lists. The other cases cover

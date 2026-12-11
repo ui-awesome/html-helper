@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace UIAwesome\Html\Helper\Tests\Provider;
 
+use BackedEnum;
 use PHPForge\Support\Stub\{BackedInteger, BackedString, Unit};
 use stdClass;
 use Stringable;
 use UIAwesome\Html\Helper\Enum;
 use UIAwesome\Html\Helper\Exception\Message;
+use UIAwesome\Html\Helper\Tests\Support\{Handler, Key, Priority};
 use UnitEnum;
 
 /**
@@ -746,6 +748,247 @@ final class ValidatorProvider
                 false,
                 '',
             ],
+        ];
+    }
+
+    /**
+     * @return array<
+     *   string,
+     *   array{string|UnitEnum, int|string|Stringable|UnitEnum|null, class-string<BackedEnum>, bool, string},
+     * >
+     */
+    public static function oneOfEnum(): array
+    {
+        return [
+            'backed enum argument name' => [
+                BackedString::VALUE,
+                'missing',
+                Key::class,
+                true,
+                Message::VALUE_NOT_IN_LIST->getMessage(
+                    'missing',
+                    BackedString::VALUE->value,
+                    implode('\', \'', self::normalizeAllowedValues(Key::cases())),
+                ),
+            ],
+            'case name instead of backing value' => [
+                'attribute',
+                'ON_CLICK',
+                Key::class,
+                true,
+                Message::VALUE_NOT_IN_LIST->getMessage(
+                    'ON_CLICK',
+                    'attribute',
+                    implode('\', \'', self::normalizeAllowedValues(Key::cases())),
+                ),
+            ],
+            'empty string against integer-backed enum' => [
+                'attribute',
+                '',
+                Priority::class,
+                false,
+                '',
+            ],
+            'empty string against string-backed enum' => [
+                'attribute',
+                '',
+                Key::class,
+                false,
+                '',
+            ],
+            'integer against string-backed enum' => [
+                'attribute',
+                1,
+                BackedString::class,
+                true,
+                Message::VALUE_NOT_IN_LIST->getMessage(
+                    1,
+                    'attribute',
+                    implode('\', \'', self::normalizeAllowedValues(BackedString::cases())),
+                ),
+            ],
+            'integer case' => [
+                'attribute',
+                2,
+                Priority::class,
+                false,
+                '',
+            ],
+            'integer not in enum' => [
+                'attribute',
+                4,
+                Priority::class,
+                true,
+                Message::VALUE_NOT_IN_LIST->getMessage(
+                    4,
+                    'attribute',
+                    implode('\', \'', self::normalizeAllowedValues(Priority::cases())),
+                ),
+            ],
+            'integer zero not in enum' => [
+                'attribute',
+                0,
+                Priority::class,
+                true,
+                Message::VALUE_NOT_IN_LIST->getMessage(
+                    0,
+                    'attribute',
+                    implode('\', \'', self::normalizeAllowedValues(Priority::cases())),
+                ),
+            ],
+            'null against integer-backed enum' => [
+                'attribute',
+                null,
+                Priority::class,
+                false,
+                '',
+            ],
+            'null against string-backed enum' => [
+                'attribute',
+                null,
+                Key::class,
+                false,
+                '',
+            ],
+            'numeric string against integer-backed enum' => [
+                'attribute',
+                '2',
+                Priority::class,
+                true,
+                Message::VALUE_NOT_IN_LIST->getMessage(
+                    '2',
+                    'attribute',
+                    implode('\', \'', self::normalizeAllowedValues(Priority::cases())),
+                ),
+            ],
+            'other integer-backed enum instance with matching value' => [
+                'attribute',
+                BackedInteger::VALUE,
+                Priority::class,
+                false,
+                '',
+            ],
+            'other string-backed enum instance with matching value' => [
+                'attribute',
+                Handler::CLICK,
+                Key::class,
+                false,
+                '',
+            ],
+            'other string-backed enum instance without matching value' => [
+                'attribute',
+                Handler::CHANGE,
+                Key::class,
+                true,
+                Message::VALUE_NOT_IN_LIST->getMessage(
+                    'onchange',
+                    'attribute',
+                    implode('\', \'', self::normalizeAllowedValues(Key::cases())),
+                ),
+            ],
+            'pure enum instance matching by case name' => [
+                'attribute',
+                Unit::value,
+                BackedString::class,
+                false,
+                '',
+            ],
+            'same integer-backed enum instance' => [
+                'attribute',
+                Priority::HIGH,
+                Priority::class,
+                false,
+                '',
+            ],
+            'same string-backed enum instance' => [
+                'attribute',
+                Key::DATA_TOGGLE,
+                Key::class,
+                false,
+                '',
+            ],
+            'string first case' => [
+                'attribute',
+                'aria-label',
+                Key::class,
+                false,
+                '',
+            ],
+            'string last case' => [
+                'attribute',
+                'onclick',
+                Key::class,
+                false,
+                '',
+            ],
+            'string middle case' => [
+                'attribute',
+                'data-toggle',
+                Key::class,
+                false,
+                '',
+            ],
+            'string not in enum' => [
+                'attribute',
+                'on-click',
+                Key::class,
+                true,
+                Message::VALUE_NOT_IN_LIST->getMessage(
+                    'on-click',
+                    'attribute',
+                    implode('\', \'', self::normalizeAllowedValues(Key::cases())),
+                ),
+            ],
+            'string-backed enum instance against integer-backed enum' => [
+                'attribute',
+                Key::ON_CLICK,
+                Priority::class,
+                true,
+                Message::VALUE_NOT_IN_LIST->getMessage(
+                    'onclick',
+                    'attribute',
+                    implode('\', \'', self::normalizeAllowedValues(Priority::cases())),
+                ),
+            ],
+            'stringable matching value' => [
+                'attribute',
+                new class {
+                    public function __toString(): string
+                    {
+                        return 'onclick';
+                    }
+                },
+                Key::class,
+                false,
+                '',
+            ],
+            'stringable not in enum' => [
+                'attribute',
+                new class {
+                    public function __toString(): string
+                    {
+                        return 'ONCLICK';
+                    }
+                },
+                Key::class,
+                true,
+                Message::VALUE_NOT_IN_LIST->getMessage(
+                    'ONCLICK',
+                    'attribute',
+                    implode('\', \'', self::normalizeAllowedValues(Key::cases())),
+                ),
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function oneOfEnumStringable(): array
+    {
+        return [
+            'rejected value' => ['ONCLICK'],
+            'valid value' => ['onclick'],
         ];
     }
 

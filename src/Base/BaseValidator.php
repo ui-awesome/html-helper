@@ -7,6 +7,7 @@ namespace UIAwesome\Html\Helper\Base;
 use BackedEnum;
 use InvalidArgumentException;
 use Stringable;
+use TypeError;
 use UIAwesome\Html\Helper\Enum;
 use UIAwesome\Html\Helper\Exception\Message;
 use UnitEnum;
@@ -135,6 +136,50 @@ abstract class BaseValidator
                 $normalizedValue,
                 Enum::normalizeValue($argumentName),
                 implode("', '", Enum::normalizeStringArray($normalizedAllowedValues)),
+            ),
+        );
+    }
+
+    /**
+     * Validates that a value is one of the backing values of an enum for an HTML attribute or tag argument.
+     *
+     * Gives the same result as {@see oneOf()} with the cases of the enum as the allowed list, without building that
+     * list: the value is looked up with `tryFrom()`, and the cases are read only to report a value that is not found.
+     * If the value is empty or `null`, validation passes.
+     *
+     * @param int|string|Stringable|UnitEnum|null $value Value to validate.
+     * @param string $enum Backed enum class whose backing values are the allowed values.
+     * @param string|UnitEnum $argumentName Argument name for error reporting (default: 'value').
+     *
+     * @phpstan-param class-string<BackedEnum> $enum
+     *
+     * @throws InvalidArgumentException if the value is not one of the backing values of the enum.
+     */
+    public static function oneOfEnum(
+        int|string|Stringable|UnitEnum|null $value,
+        string $enum,
+        string|UnitEnum $argumentName = 'value',
+    ): void {
+        /** @var int|string|null $normalizedValue */
+        $normalizedValue = is_string($value) ? $value : Enum::normalizeValue($value);
+
+        if ($normalizedValue === '' || $normalizedValue === null) {
+            return;
+        }
+
+        try {
+            if ($enum::tryFrom($normalizedValue) !== null) {
+                return;
+            }
+        } catch (TypeError) {
+            // under strict typing, `tryFrom()` rejects a scalar of the other type than the backing type: never a case
+        }
+
+        throw new InvalidArgumentException(
+            Message::VALUE_NOT_IN_LIST->getMessage(
+                $normalizedValue,
+                Enum::normalizeValue($argumentName),
+                implode("', '", Enum::normalizeStringArray($enum::cases())),
             ),
         );
     }

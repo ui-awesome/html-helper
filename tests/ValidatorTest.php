@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace UIAwesome\Html\Helper\Tests;
 
+use BackedEnum;
+use Closure;
 use ErrorException;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
@@ -11,6 +13,7 @@ use PHPUnit\Framework\TestCase;
 use Stringable;
 use UIAwesome\Html\Helper\Exception\Message;
 use UIAwesome\Html\Helper\Tests\Provider\ValidatorProvider;
+use UIAwesome\Html\Helper\Tests\Support\Key;
 use UIAwesome\Html\Helper\Validator;
 use UnitEnum;
 
@@ -94,6 +97,60 @@ final class ValidatorTest extends TestCase
         );
     }
 
+    #[DataProviderExternal(ValidatorProvider::class, 'oneOfEnumStringable')]
+    public function testOneOfEnumConvertsStringableOnce(string $text): void
+    {
+        $value = new class ($text) implements Stringable {
+            public int $conversions = 0;
+
+            public function __construct(private readonly string $value) {}
+
+            public function __toString(): string
+            {
+                $this->conversions++;
+
+                return $this->value;
+            }
+        };
+
+        try {
+            Validator::oneOfEnum($value, Key::class, 'attribute');
+        } catch (InvalidArgumentException) {
+            // a rejected value reaches the exception message through the same single conversion
+        }
+
+        self::assertSame(
+            1,
+            $value->conversions,
+            'Stringable must be converted exactly once.',
+        );
+    }
+
+    /**
+     * @param class-string<BackedEnum> $enum
+     */
+    #[DataProviderExternal(ValidatorProvider::class, 'oneOfEnum')]
+    public function testOneOfEnumMatchesOneOfWithEnumCases(
+        string|UnitEnum $attribute,
+        int|string|Stringable|UnitEnum|null $value,
+        string $enum,
+        bool $exception,
+        string $exceptionMessage,
+    ): void {
+        $expected = $exception ? $exceptionMessage : null;
+
+        self::assertSame(
+            $expected,
+            self::rejection(static fn() => Validator::oneOf($value, $enum::cases(), $attribute)),
+            'Allow-list of all enum cases must give the expected outcome.',
+        );
+        self::assertSame(
+            $expected,
+            self::rejection(static fn() => Validator::oneOfEnum($value, $enum, $attribute)),
+            'Enum class must give the same outcome as its cases.',
+        );
+    }
+
     public function testOneOfFormatsNullAndBooleanAllowedValuesInExceptionMessage(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -171,6 +228,32 @@ final class ValidatorTest extends TestCase
 
         // @phpstan-ignore argument.type
         Validator::oneOf($value, $allowed, 'attribute');
+    }
+
+    public function testThrowInvalidArgumentExceptionWhenOneOfEnumUsesDefaultArgumentName(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            Message::VALUE_NOT_IN_LIST->getMessage('missing', 'value', "aria-label', 'data-toggle', 'onclick"),
+        );
+
+        Validator::oneOfEnum('missing', Key::class);
+    }
+
+    /**
+     * Returns the message of the {@see InvalidArgumentException} that a validation throws, or `null` if it passes.
+     *
+     * @param Closure(): void $validation Validation to run.
+     */
+    private static function rejection(Closure $validation): string|null
+    {
+        try {
+            $validation();
+        } catch (InvalidArgumentException $exception) {
+            return $exception->getMessage();
+        }
+
+        return null;
     }
 
     private static function stringable(string $value): Stringable
