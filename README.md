@@ -86,10 +86,20 @@ AttributeBag::setMany(
         // Nested arrays expand to prefixed attributes; an array value becomes JSON that is safe inside quotes.
         'data' => [
             'action' => 'cart#add',
-            'product' => ['id' => $product['id'], 'name' => $product['name'], 'price' => $product['price']],
+            'product' => [
+                'id' => $product['id'], 
+                'name' => $product['name'], 
+                'price' => $product['price'],
+            ],
         ],
-        'aria' => ['label' => "Add {$product['name']} to the cart", 'disabled' => $soldOut],
-        'style' => ['--accent' => '#0d6efd', 'min-width' => '12rem'],
+        'aria' => [
+            'label' => "Add {$product['name']} to the cart", 
+            'disabled' => $soldOut,
+        ],
+        'style' => [
+            '--accent' => '#0d6efd', 
+            'min-width' => '12rem',
+        ],
     ],
 );
 

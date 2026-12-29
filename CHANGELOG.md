@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## 0.8.0 Under development
 
 - feat!: require PHP `8.4`, simplify the helper API, fix double-encoded JSON attributes and speed up attribute rendering.
+- docs: improve readability of product data structure in `README.md` example.
 
 ## 0.7.9 December 10, 2026
 
