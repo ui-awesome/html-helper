@@ -3,7 +3,7 @@
 HTML Helper is framework-agnostic and requires PHP `8.4` or newer and the `mbstring` extension.
 
 ```bash
-composer require ui-awesome/html-helper:^0.7
+composer require ui-awesome/html-helper:^0.8
 ```
 
 Load the application's Composer autoloader and use the `UIAwesome\Html\Helper` namespace. No Yii framework, frontend

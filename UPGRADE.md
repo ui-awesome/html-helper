@@ -1,13 +1,13 @@
 # Upgrade Guide
 
-## 0.7.10
+## 0.8.0
 
-### Every project (0.7.10)
+### Every project (0.8.0)
 
 The package requires PHP `8.4` or later. Upgrade PHP first, then update the package:
 
 ```bash
-composer update ui-awesome/html-helper
+composer require ui-awesome/html-helper:^0.8
 ```
 
 A project on PHP `8.3` stays on `0.7.9`. The methods that remain keep their signatures and their output, except for the

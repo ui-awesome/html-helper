@@ -42,7 +42,7 @@
 Install the package with Composer:
 
 ```bash
-composer require ui-awesome/html-helper:^0.7
+composer require ui-awesome/html-helper:^0.8
 ```
 
 The package requires PHP `8.4` or later with the `mbstring` extension and has no other runtime dependencies.

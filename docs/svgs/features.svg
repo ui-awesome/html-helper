@@ -48,8 +48,8 @@
         <rect class="box-bg" x="20" y="260" width="570" height="100" rx="6"/>
         <rect x="20" y="260" width="4" height="100" fill="#1f883d"/>
         <text class="title" x="40" y="290">Naming &amp; Templates</text>
-        <text class="content" x="40" y="318">Form input names, HTML IDs, regex pattern conversion and token rendering</text>
-        <text class="content" x="40" y="338">Line break cleanup with zero framework coupling</text>
+        <text class="content" x="40" y="318">Form input names, input IDs, random element IDs and token rendering</text>
+        <text class="content" x="40" y="338">Line ending normalization with zero framework coupling</text>
     </g>
 
     <g>

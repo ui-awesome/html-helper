@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 0.7.10 Under development
+## 0.8.0 Under development
 
 - feat!: require PHP `8.4`, simplify the helper API, fix double-encoded JSON attributes and speed up attribute rendering.
 
