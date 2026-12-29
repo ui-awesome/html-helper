@@ -176,9 +176,12 @@ CSSClass::add($attributes, 'is-invalid');
 echo Template::render(
     "{label}\n{input}\n{error}",
     [
-        '{label}' => '<label for="signin-email">' . Encode::content('E-mail & login') . '</label>',
-        '{input}' => '<input' . Attributes::render($attributes) . '>',
-        '{error}' => '<p id="signin-email-error">' . Encode::content('Use a <real> address.') . '</p>',
+        '{label}' => '<label for="signin-email">'
+            . Encode::content('E-mail & login') . '</label>',
+        '{input}' => '<input'
+            . Attributes::render($attributes) . '>',
+        '{error}' => '<p id="signin-email-error">'
+            . Encode::content('Use a <real> address.') . '</p>',
     ],
 );
 ```
