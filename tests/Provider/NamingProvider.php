@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace UIAwesome\Html\Helper\Tests\Provider;
 
-use UIAwesome\Html\Helper\Exception\Message;
-
 /**
  * Data provider for {@see \UIAwesome\Html\Helper\Tests\NamingTest} test cases.
  */
@@ -33,6 +31,19 @@ final class NamingProvider
                 '登录',
                 '登录[]',
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function idPrefix(): array
+    {
+        return [
+            'empty' => [''],
+            'multibyte' => ['título-'],
+            'with separator' => ['prefix-'],
+            'without separator' => ['prefix'],
         ];
     }
 
@@ -125,94 +136,6 @@ final class NamingProvider
                 'age',
                 false,
                 'age',
-            ],
-        ];
-    }
-
-    /**
-     * @return array<string, array{string, string|null, string|null}>
-     */
-    public static function regularExpressionPattern(): array
-    {
-        return [
-            'dot_star' => [
-                '.*',
-                '/.*/',
-                null,
-            ],
-            'empty_pattern' => [
-                '',
-                '//',
-                null,
-            ],
-            'group_with_custom_delimiter' => [
-                '([a-z0-9-]+)',
-                '~([a-z0-9-]+)~Ugimex',
-                '~',
-            ],
-            'group_with_flags_slash' => [
-                '([a-z0-9-]+)',
-                '/([a-z0-9-]+)/Ugimex',
-                null,
-            ],
-            'group_with_flags_tilde' => [
-                '([a-z0-9-]+)',
-                '~([a-z0-9-]+)~Ugimex',
-                null,
-            ],
-            'unicode_emoji' => [
-                '\\u1F596([a-z])',
-                '/\\x{1F596}([a-z])/i',
-                null,
-            ],
-        ];
-    }
-
-    /**
-     * @return array<string, array{string, string|null, string}>
-     */
-    public static function regularExpressionPatternInvalid(): array
-    {
-        return [
-            'incorrect delimiter double slash' => [
-                '/.*/i',
-                '//',
-                Message::INCORRECT_DELIMITER->getMessage(),
-            ],
-            'incorrect delimiter tilde conflict' => [
-                '/~~/i',
-                '~~',
-                Message::INCORRECT_DELIMITER->getMessage(),
-            ],
-            'incorrect regexp bad delimiter' => [
-                '/.*/i',
-                '~',
-                Message::INCORRECT_REGEXP->getMessage(),
-            ],
-            'incorrect regexp dotstar' => [
-                '.*',
-                null,
-                Message::INCORRECT_REGEXP->getMessage(),
-            ],
-            'incorrect regexp group without delimiters' => [
-                '([a-z0-9-]+)',
-                null,
-                Message::INCORRECT_REGEXP->getMessage(),
-            ],
-            'incorrect regexp missing end delimiter' => [
-                '/.*',
-                null,
-                Message::INCORRECT_REGEXP->getMessage(),
-            ],
-            'length less than two empty' => [
-                '',
-                null,
-                Message::LENGTH_LESS_THAN_TWO->getMessage(),
-            ],
-            'length less than two star' => [
-                '*',
-                null,
-                Message::LENGTH_LESS_THAN_TWO->getMessage(),
             ],
         ];
     }

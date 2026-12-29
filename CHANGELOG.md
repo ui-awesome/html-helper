@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 0.7.10 Under development
 
+- feat!: require PHP `8.4`, simplify the helper API, fix double-encoded JSON attributes and speed up attribute rendering.
+
 ## 0.7.9 December 10, 2026
 
 - perf: optimize `Validator::oneOf()` allow-list normalization and add benchmark cases for its rejection and fallback paths.

@@ -8,7 +8,7 @@ metadata:
 
 # Compose HTML with UI Awesome helpers
 
-Use `UIAwesome\Html\Helper` in framework-agnostic PHP code. The package requires PHP 8.3 and `mbstring`; installing this
+Use `UIAwesome\Html\Helper` in framework-agnostic PHP code. The package requires PHP 8.4 and `mbstring`; installing this
 skill does not install its runtime dependencies. Do not substitute Yii widget APIs for these helpers.
 
 ## Match the installed revision
@@ -19,10 +19,10 @@ package, resolve the configured vendor directory and read `composer/installed.ph
 symlinked or modified checkout, actual files govern. Do not report uncommitted changes as a published revision. A
 lockfile without installed files is not proof of runtime behavior.
 
-Read only the relevant local `docs/` page and source/PHPDoc. Concrete helper classes inherit their implementation from
-`src/Base/Base*.php`; check that implementation before inventing a signature or quoting an output. When local guides are
-excluded from a Composer archive, consult matching-revision sources at <https://github.com/ui-awesome/html-helper> or
-these hosted Markdown pages after verifying their revision:
+Read only the relevant local `docs/` page and source/PHPDoc. Each helper is one final class with static methods in
+`src/`; check that class before inventing a signature or quoting an output. When local guides are excluded from a
+Composer archive, consult matching-revision sources at <https://github.com/ui-awesome/html-helper> or these hosted
+Markdown pages after verifying their revision:
 
 - [Installation](https://yii2-framework.github.io/docs/extensions/html-helper/installation/index.md).
 - [Examples](https://yii2-framework.github.io/docs/extensions/html-helper/examples/index.md).
@@ -35,6 +35,9 @@ only when the required page is unknown; do not load a complete API catalogue for
 
 - `Attributes::render()` serializes an attribute array for HTML. It handles class/style arrays and data/aria groups;
   inspect its normalization rules for special values. Keep encoding enabled when concatenating HTML strings.
+- A nested array, such as `['data' => ['product' => [...]]]`, is rendered as JSON in a single-quoted attribute. Its
+  strings are escaped once by the JSON encoder, so `JSON.parse()` of the DOM value returns the original data. Do not
+  encode the strings before or decode entities after.
 - For DOM/XML APIs that encode attribute values themselves, use `Attributes::normalizeAttributes(..., encode: false)`.
   Boolean attributes require presence handling; do not blindly pass booleans to `DOMElement::setAttribute()`.
 - `Encode::content()` encodes HTML text, not quoted attributes. Its HTML5 flags do not encode quotes. `Encode::value()`
@@ -56,10 +59,10 @@ only when the required page is unknown; do not load a complete API catalogue for
 - Prefixed boolean values such as `aria-expanded` are literal strings, not the same contract as HTML boolean attributes.
   Inspect `normalizeKey()` separately from mutators: accepting a `Stringable` key there does not mean every method's key
   parameter accepts it.
-- `CSSClass::add()` merges or replaces classes in the attribute bag; `CSSClass::render()` validates a variant against
-  its allowed values. Do not confuse class construction with arbitrary HTML rendering.
-- `Naming` supplies nested input names and IDs without requiring a Yii model. `convertToPattern()` strips regex
-  delimiters/modifiers; verify browser pattern semantics rather than claiming PHP and HTML regexes are equivalent.
+- `CSSClass::add()` merges or replaces classes in the attribute bag and drops invalid class names without an error. To
+  build a class name from a variant, call `Validator::oneOf()` on the variant first.
+- `Naming` supplies nested input names and IDs without requiring a Yii model. `generateInputId()` is deterministic;
+  `generateId()` appends 16 random hexadecimal characters, so set the ID explicitly when the output must not change.
 - `Validator` methods differ: predicate methods return booleans, while allowed-value validation may throw.
   `Validator::oneOf()` returns for `null` and an empty string without testing membership; that is not a bug. The allowed
   list is still normalized first, so an invalid allowed item throws even then. `Validator::oneOfEnum()` takes a backed

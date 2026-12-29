@@ -7,7 +7,6 @@ namespace UIAwesome\Html\Helper\Tests;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
-use stdClass;
 use UIAwesome\Html\Helper\Enum;
 use UIAwesome\Html\Helper\Exception\Message;
 use UIAwesome\Html\Helper\Tests\Provider\EnumProvider;
@@ -68,29 +67,23 @@ final class EnumTest extends TestCase
         );
     }
 
-    public function testThrowInvalidArgumentExceptionForInvalidStringValueType(): void
+    #[DataProviderExternal(EnumProvider::class, 'unsupportedValue')]
+    public function testThrowInvalidArgumentExceptionForUnsupportedStringValue(mixed $value, string $type): void
     {
-        $value = new stdClass();
-
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage(
-            Message::VALUE_SHOULD_BE_ARRAY_SCALAR_NULL_ENUM->getMessage(
-                gettype($value),
-            ),
+            Message::VALUE_SHOULD_BE_ARRAY_SCALAR_NULL_ENUM->getMessage($type),
         );
 
         Enum::normalizeStringValue($value);
     }
 
-    public function testThrowInvalidArgumentExceptionForInvalidValueType(): void
+    #[DataProviderExternal(EnumProvider::class, 'unsupportedValue')]
+    public function testThrowInvalidArgumentExceptionForUnsupportedValue(mixed $value, string $type): void
     {
-        $value = new stdClass();
-
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage(
-            Message::VALUE_SHOULD_BE_ARRAY_SCALAR_NULL_ENUM->getMessage(
-                gettype($value),
-            ),
+            Message::VALUE_SHOULD_BE_ARRAY_SCALAR_NULL_ENUM->getMessage($type),
         );
 
         Enum::normalizeValue($value);

@@ -1,6 +1,6 @@
 # Installation
 
-HTML Helper is framework-agnostic and requires PHP 8.3 or newer and the `mbstring` extension.
+HTML Helper is framework-agnostic and requires PHP `8.4` or newer and the `mbstring` extension.
 
 ```bash
 composer require ui-awesome/html-helper:^0.7

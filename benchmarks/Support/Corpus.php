@@ -14,7 +14,6 @@ use UIAwesome\Html\Helper\{
     CSSClass,
     Encode,
     Enum,
-    LineBreakNormalizer,
     Naming,
     Template,
     Validator,
@@ -40,7 +39,7 @@ use function var_export;
  * Every case is a batch of calls to one public helper, built from literals and fixed arithmetic, without randomness or
  * the clock, so each run measures the same work. The cases weigh the hot path of the consumer packages: rendering
  * attribute arrays, which every rendered tag goes through, followed by encoding, CSS class merging, attribute bag
- * updates and allow-list validation. `Naming::generateId()` has no case: it waits for the clock to change.
+ * updates and allow-list validation. `Naming::generateId()` has no case: its output is random.
  *
  * Each case lists distinct inputs with the exact output each one must return, and repeats them so that the batch does
  * enough work for a stable count. {@see verify()} runs the batch once, outside the measured region, and compares every
@@ -77,17 +76,13 @@ final class Corpus
         'css-class-add-array' => ['css-class-add', 50],
         'css-class-add-tailwind' => ['css-class-add', 50],
         'css-class-add-fallback' => ['css-class-add', 50],
-        'css-class-render' => ['css-class-render', 50],
         'encode-content-short' => ['encode-content', 100],
         'encode-content-long' => ['encode-content', 4],
         'encode-value-short' => ['encode-value', 100],
         'encode-value-multibyte' => ['encode-value', 100],
         'enum-normalize' => ['enum-normalize', 50],
-        'line-break-text' => ['line-break', 50],
-        'line-break-invalid-utf8' => ['line-break', 50],
         'naming-input-name-id' => ['naming-input-name-id', 50],
-        'naming-convert-pattern' => ['naming-convert-pattern', 50],
-        'naming-class-and-arrayable-name' => ['naming-class-and-arrayable-name', 100],
+        'naming-arrayable-name' => ['naming-arrayable-name', 100],
         'template-element' => ['template-render', 100],
         'template-field' => ['template-render', 50],
         'validator-one-of' => ['validator-one-of', 50],
@@ -176,13 +171,10 @@ final class Corpus
             'attributes-normalize-raw' => self::normalizeRawAttributes($batch),
             'attributes-render' => self::renderAttributes($batch),
             'css-class-add' => self::addClasses($batch),
-            'css-class-render' => self::renderClasses($batch),
             'encode-content' => self::encodeContent($batch),
             'encode-value' => self::encodeValues($batch),
             'enum-normalize' => self::normalizeEnums($batch),
-            'line-break' => self::normalizeLineBreaks($batch),
-            'naming-class-and-arrayable-name' => self::classAndArrayableNames($batch),
-            'naming-convert-pattern' => self::convertPatterns($batch),
+            'naming-arrayable-name' => self::arrayableNames($batch),
             'naming-input-name-id' => self::inputNamesAndIds($batch),
             'template-render' => self::renderTemplates($batch),
             'validator-numeric' => self::validateNumbers($batch),
@@ -268,12 +260,35 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{mixed[], mixed[]|string|Stringable|UnitEnum|null, bool} $item */
+            /**
+             * @var array{mixed[], mixed[]|string|Stringable|UnitEnum|null, bool} $item
+             */
             [$attributes, $classes, $override] = $item;
 
             CSSClass::add($attributes, $classes, $override);
 
             $results[] = $attributes;
+        }
+
+        return $results;
+    }
+
+    /**
+     * Makes property names arrayable.
+     *
+     * @param list<mixed> $batch Inputs of `naming-arrayable-name` cases.
+     *
+     * @return list<string> Arrayable name of each call.
+     */
+    private static function arrayableNames(array $batch): array
+    {
+        $results = [];
+
+        foreach ($batch as $name) {
+            /**
+             * @var string $name
+             */
+            $results[] = Naming::generateArrayableName($name);
         }
 
         return $results;
@@ -1308,12 +1323,11 @@ final class Corpus
                         'tooltip' => 'Save & close',
                         'options' => [
                             'placement' => 'top',
-                            'html' => '<b>Bold</b>',
+                            'boundary' => 'viewport',
                         ],
                     ],
                 ],
-                ' data-tooltip="Save &amp; close" data-options=\'{"placement":"top",'
-                . '"html":"\\u0026lt;b\\u0026gt;Bold\\u0026lt;\/b\\u0026gt;"}\'',
+                ' data-tooltip="Save &amp; close" data-options=\'{"placement":"top","boundary":"viewport"}\'',
             ],
         ];
     }
@@ -1526,7 +1540,9 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{string, string, bool, string, Closure(): (string|null)} $item */
+            /**
+             * @var array{string, string, bool, string, Closure(): (string|null)} $item
+             */
             [$id, $label, $expanded, $handler, $title] = $item;
 
             $bag = [];
@@ -1544,51 +1560,6 @@ final class Corpus
             AttributeBag::remove($bag, 'toggle', 'data-');
 
             $results[] = [$bag, $state];
-        }
-
-        return $results;
-    }
-
-    /**
-     * Shortens class names and makes property names arrayable.
-     *
-     * @param list<mixed> $batch Inputs of `naming-class-and-arrayable-name` cases.
-     *
-     * @return list<array{string, string}> Short class name and arrayable name of each call.
-     */
-    private static function classAndArrayableNames(array $batch): array
-    {
-        $results = [];
-
-        foreach ($batch as $item) {
-            /** @var array{string, bool, bool, string} $item */
-            [$class, $suffix, $lowercase, $name] = $item;
-
-            $results[] = [
-                Naming::getShortNameClass($class, $suffix, $lowercase),
-                Naming::generateArrayableName($name),
-            ];
-        }
-
-        return $results;
-    }
-
-    /**
-     * Converts regular expression literals to HTML `pattern` values.
-     *
-     * @param list<mixed> $batch Inputs of `naming-convert-pattern` cases.
-     *
-     * @return list<string> Pattern of each call.
-     */
-    private static function convertPatterns(array $batch): array
-    {
-        $results = [];
-
-        foreach ($batch as $item) {
-            /** @var array{string, string|null} $item */
-            [$regexp, $delimiter] = $item;
-
-            $results[] = Naming::convertToPattern($regexp, $delimiter);
         }
 
         return $results;
@@ -1888,60 +1859,6 @@ final class Corpus
     }
 
     /**
-     * Pairs of class values validated against allow-lists of enums and scalars, and rendered with a format.
-     *
-     * @return list<array{mixed, mixed}>
-     */
-    private static function cssClassRender(): array
-    {
-        return [
-            [
-                [
-                    ButtonSize::LARGE,
-                    'btn-%s',
-                    ButtonSize::cases(),
-                ],
-                'btn-lg',
-            ],
-            [
-                [
-                    'md',
-                    'btn-%s',
-                    ButtonSize::cases(),
-                ],
-                'btn-md',
-            ],
-            [
-                [
-                    Alignment::END,
-                    'text-%s',
-                    Alignment::cases(),
-                ],
-                'text-END',
-            ],
-            [
-                [
-                    'email',
-                    'input-%s',
-                    InputType::cases(),
-                ],
-                'input-email',
-            ],
-            [
-                [
-                    '',
-                    'btn-%s',
-                    [
-                        'sm',
-                        'lg',
-                    ],
-                ],
-                'btn-',
-            ],
-        ];
-    }
-
-    /**
      * Returns the operation and the number of repetitions of a case.
      *
      * @throws InvalidArgumentException if the name is unknown.
@@ -1965,7 +1882,9 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{string|Stringable, bool} $item */
+            /**
+             * @var array{string|Stringable, bool} $item
+             */
             [$content, $doubleEncode] = $item;
 
             $results[] = Encode::content($content, $doubleEncode);
@@ -2123,7 +2042,9 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{float|int|string|Stringable|null, bool} $item */
+            /**
+             * @var array{float|int|string|Stringable|null, bool} $item
+             */
             [$value, $doubleEncode] = $item;
 
             $results[] = Encode::value($value, $doubleEncode);
@@ -2293,7 +2214,9 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{string, string, bool, string} $item */
+            /**
+             * @var array{string, string, bool, string} $item
+             */
             [$formModel, $property, $arrayable, $idProperty] = $item;
 
             // The id call gets its own property string: sharing one would skip its UTF-8 check.
@@ -2307,148 +2230,24 @@ final class Corpus
     }
 
     /**
-     * Pairs of text with invalid UTF-8 bytes, which takes the fallback without the `u` modifier.
+     * Pairs of property names, plain and already arrayable.
      *
      * @return list<array{mixed, mixed}>
      */
-    private static function lineBreakInvalidUtf8(): array
+    private static function namingArrayableName(): array
     {
         return [
             [
-                "Bad \xC3 byte\n\n\nNext\r\n\r\nEnd",
-                "Bad \xC3 byte\nNext\nEnd",
+                'tags',
+                'tags[]',
             ],
             [
-                "\xFF\xFE\n\n",
-                "\xFF\xFE\n",
-            ],
-        ];
-    }
-
-    /**
-     * Pairs of text with repeated `\n`, `\r\n`, `\r` and `U+2028` line breaks, multibyte text, `null` and `''`.
-     *
-     * @return list<array{mixed, mixed}>
-     */
-    private static function lineBreakText(): array
-    {
-        return [
-            [
-                "First paragraph.\n\n\nSecond paragraph.\nSame paragraph.\r\n\r\nThird.",
-                "First paragraph.\nSecond paragraph.\nSame paragraph.\nThird.",
+                'files[]',
+                'files[]',
             ],
             [
-                "Überschrift\n\n\nÄnderungen — 変更\r\r\rSchluss",
-                "Überschrift\nÄnderungen — 変更\nSchluss",
-            ],
-            [
-                "Line\u{2028}\u{2028}Next",
-                "Line\nNext",
-            ],
-            [
-                'No line breaks at all, just a sentence.',
-                'No line breaks at all, just a sentence.',
-            ],
-            [
-                null,
-                '',
-            ],
-            [
-                '',
-                '',
-            ],
-        ];
-    }
-
-    /**
-     * Pairs of the class names, the arrayable names and the regular expression literals of the naming helpers.
-     *
-     * @return list<array{mixed, mixed}>
-     */
-    private static function namingClassAndArrayableName(): array
-    {
-        return [
-            [
-                [
-                    Attributes::class,
-                    true,
-                    false,
-                    'tags',
-                ],
-                [
-                    'Attributes::class',
-                    'tags[]',
-                ],
-            ],
-            [
-                [
-                    'App\Widget\DatePicker',
-                    false,
-                    true,
-                    'files[]',
-                ],
-                [
-                    'datepicker',
-                    'files[]',
-                ],
-            ],
-            [
-                [
-                    'Stdlib',
-                    false,
-                    false,
-                    'roles',
-                ],
-                [
-                    'Stdlib',
-                    'roles[]',
-                ],
-            ],
-        ];
-    }
-
-    /**
-     * Pairs of regular expression literals with several delimiters, flags and `\x` escapes.
-     *
-     * @return list<array{mixed, mixed}>
-     */
-    private static function namingConvertPattern(): array
-    {
-        return [
-            [
-                [
-                    '/^[a-z0-9_-]{3,16}$/',
-                    null,
-                ],
-                '^[a-z0-9_-]{3,16}$',
-            ],
-            [
-                [
-                    '/^[\x{4e00}-\x{9fa5}]+$/u',
-                    null,
-                ],
-                '^[\\u4e00-\\u9fa5]+$',
-            ],
-            [
-                [
-                    '#^\d{4}-\d{2}-\d{2}$#',
-                    null,
-                ],
-                '^\d{4}-\d{2}-\d{2}$',
-            ],
-            [
-                [
-                    '~^https?://[^\s/$.?#].[^\s]*$~i',
-                    '~',
-                ],
-                '^https?://[^\s/$.?#].[^\s]*$',
-            ],
-            [
-                [
-                    '/\xA9 \x41BC/',
-                    null,
-                ],
-                '\\uA9 \\u41BC',
+                'roles',
+                'roles[]',
             ],
         ];
     }
@@ -2560,7 +2359,9 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $values) {
-            /** @var mixed[] $values */
+            /**
+             * @var mixed[] $values
+             */
             $results[] = [
                 Enum::normalizeArray($values),
                 Enum::normalizeStringArray($values),
@@ -2582,29 +2383,12 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{string|Stringable|UnitEnum, string} $item */
+            /**
+             * @var array{string|Stringable|UnitEnum, string} $item
+             */
             [$key, $prefix] = $item;
 
             $results[] = AttributeBag::normalizeKey($key, $prefix);
-        }
-
-        return $results;
-    }
-
-    /**
-     * Collapses repeated line breaks.
-     *
-     * @param list<mixed> $batch Inputs of `line-break` cases.
-     *
-     * @return list<string> Normalized text of each call.
-     */
-    private static function normalizeLineBreaks(array $batch): array
-    {
-        $results = [];
-
-        foreach ($batch as $content) {
-            /** @var string|null $content */
-            $results[] = LineBreakNormalizer::normalize($content);
         }
 
         return $results;
@@ -2622,7 +2406,9 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $attributes) {
-            /** @var mixed[] $attributes */
+            /**
+             * @var mixed[] $attributes
+             */
             $results[] = Attributes::normalizeAttributes($attributes, false);
         }
 
@@ -2688,16 +2474,12 @@ final class Corpus
             'css-class-add-fallback' => self::cssClassAddFallback(),
             'css-class-add-string' => self::cssClassAddString(),
             'css-class-add-tailwind' => self::cssClassAddTailwind(),
-            'css-class-render' => self::cssClassRender(),
             'encode-content-long' => self::encodeContentLong(),
             'encode-content-short' => self::encodeContentShort(),
             'encode-value-multibyte' => self::encodeValueMultibyte(),
             'encode-value-short' => self::encodeValueShort(),
             'enum-normalize' => self::enumNormalize(),
-            'line-break-invalid-utf8' => self::lineBreakInvalidUtf8(),
-            'line-break-text' => self::lineBreakText(),
-            'naming-class-and-arrayable-name' => self::namingClassAndArrayableName(),
-            'naming-convert-pattern' => self::namingConvertPattern(),
+            'naming-arrayable-name' => self::namingArrayableName(),
             'naming-input-name-id' => self::namingInputNameId(),
             'template-element' => self::templateElement(),
             'template-field' => self::templateField(),
@@ -2734,7 +2516,9 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{int|string|Stringable|UnitEnum|null, list<scalar|UnitEnum|null>, string|UnitEnum} $item */
+            /**
+             * @var array{int|string|Stringable|UnitEnum|null, list<scalar|UnitEnum|null>, string|UnitEnum} $item
+             */
             [$value, $allowed, $argumentName] = $item;
 
             try {
@@ -2761,7 +2545,9 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{int|string|Stringable|UnitEnum|null, class-string<BackedEnum>, string|UnitEnum} $item */
+            /**
+             * @var array{int|string|Stringable|UnitEnum|null, class-string<BackedEnum>, string|UnitEnum} $item
+             */
             [$value, $enum, $argumentName] = $item;
 
             try {
@@ -2788,29 +2574,10 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $attributes) {
-            /** @var mixed[] $attributes */
+            /**
+             * @var mixed[] $attributes
+             */
             $results[] = Attributes::render($attributes);
-        }
-
-        return $results;
-    }
-
-    /**
-     * Renders class names validated against an allow-list.
-     *
-     * @param list<mixed> $batch Inputs of `css-class-render` cases.
-     *
-     * @return list<string> Class name of each call.
-     */
-    private static function renderClasses(array $batch): array
-    {
-        $results = [];
-
-        foreach ($batch as $item) {
-            /** @var array{string|UnitEnum, string, list<scalar|UnitEnum|null>} $item */
-            [$class, $baseClass, $allowed] = $item;
-
-            $results[] = CSSClass::render($class, $baseClass, $allowed);
         }
 
         return $results;
@@ -2828,7 +2595,9 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{string, array<string, string>} $item */
+            /**
+             * @var array{string, array<string, string>} $item
+             */
             [$template, $tokenValues] = $item;
 
             $results[] = Template::render($template, $tokenValues);
@@ -2870,7 +2639,9 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{mixed[], mixed[], string, mixed[], string} $item */
+            /**
+             * @var array{mixed[], mixed[], string, mixed[], string} $item
+             */
             [$bag, $values, $prefix, $replacement, $replacementPrefix] = $item;
 
             AttributeBag::setMany($bag, $values, $prefix);
@@ -3012,7 +2783,9 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{int|string|Stringable, int|null, int|null} $item */
+            /**
+             * @var array{int|string|Stringable, int|null, int|null} $item
+             */
             [$value, $min, $max] = $item;
 
             $results[] = [
@@ -3037,7 +2810,9 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{int|string|Stringable|UnitEnum|null, list<scalar|UnitEnum|null>, string|UnitEnum} $item */
+            /**
+             * @var array{int|string|Stringable|UnitEnum|null, list<scalar|UnitEnum|null>, string|UnitEnum} $item
+             */
             [$value, $allowed, $argumentName] = $item;
 
             Validator::oneOf($value, $allowed, $argumentName);
@@ -3060,7 +2835,9 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{int|string|Stringable|UnitEnum|null, class-string<BackedEnum>, string|UnitEnum} $item */
+            /**
+             * @var array{int|string|Stringable|UnitEnum|null, class-string<BackedEnum>, string|UnitEnum} $item
+             */
             [$value, $enum, $argumentName] = $item;
 
             Validator::oneOfEnum($value, $enum, $argumentName);

@@ -10,6 +10,7 @@ use ErrorException;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use Stringable;
 use UIAwesome\Html\Helper\Exception\Message;
 use UIAwesome\Html\Helper\Tests\Provider\ValidatorProvider;
@@ -163,6 +164,7 @@ final class ValidatorTest extends TestCase
 
     /**
      * @param list<scalar|UnitEnum|null> $allowed
+     *
      * @throws InvalidArgumentException if one or more arguments are invalid, of incorrect type or format.
      */
     #[DataProviderExternal(ValidatorProvider::class, 'oneOf')]
@@ -223,7 +225,7 @@ final class ValidatorTest extends TestCase
     ): void {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage(
-            Message::VALUE_SHOULD_BE_ARRAY_SCALAR_NULL_ENUM->getMessage('object'),
+            Message::VALUE_SHOULD_BE_ARRAY_SCALAR_NULL_ENUM->getMessage(stdClass::class),
         );
 
         // @phpstan-ignore argument.type
@@ -258,8 +260,8 @@ final class ValidatorTest extends TestCase
 
     private static function stringable(string $value): Stringable
     {
-        return new class ($value) implements Stringable {
-            public function __construct(private readonly string $value) {}
+        return new readonly class ($value) implements Stringable {
+            public function __construct(private string $value) {}
 
             public function __toString(): string
             {

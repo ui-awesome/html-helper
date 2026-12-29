@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UIAwesome\Html\Helper\Tests\Provider;
 
 use PHPForge\Support\Stub\{BackedString, Unit};
+use stdClass;
 use Stringable;
 
 /**
@@ -262,6 +263,31 @@ final class EnumProvider
                 Unit::value,
                 'value',
                 'Should return the name value for a unit enum.',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, array{mixed, string}>
+     */
+    public static function unsupportedValue(): array
+    {
+        return [
+            'anonymous object' => [
+                new class {},
+                'class@anonymous',
+            ],
+            'closure' => [
+                static fn(): string => 'primary',
+                'Closure',
+            ],
+            'object' => [
+                new stdClass(),
+                'stdClass',
+            ],
+            'resource' => [
+                fopen('php://memory', 'r'),
+                'resource (stream)',
             ],
         ];
     }

@@ -45,12 +45,86 @@ Install the package with Composer:
 composer require ui-awesome/html-helper:^0.7
 ```
 
-The package requires PHP 8.3 or later with the `mbstring` extension and has no other runtime dependencies.
+The package requires PHP `8.4` or later with the `mbstring` extension and has no other runtime dependencies.
 
 ### Usage
 
-A sign-in form: the e-mail field is rendered again after a failed attempt, with the submitted value, an error message
-and the classes of an invalid control.
+A product card in a shop. A seller typed the product name, so it arrives with quotes and a `<script>`; the button
+carries the product as JSON for the cart script, and it is disabled because the product is sold out. One array describes
+the button, and the helpers turn it into ordered, encoded markup.
+
+```php
+use UIAwesome\Html\Helper\{AttributeBag, Attributes, CSSClass, Encode, Template, Validator};
+
+enum Tone: string
+{
+    case DANGER = 'badge-danger';
+    case SUCCESS = 'badge-success';
+}
+
+// A row from the database. A seller typed the name; treat every field as hostile.
+$product = [
+    'id' => 4211,
+    'name' => 'Aeron "Remastered" <script>alert(1)</script>',
+    'price' => 1195.0,
+    'stock' => 0,
+    'tone' => 'badge-danger',
+];
+
+// The tone comes from the database too: reject anything that is not a case of the enum.
+Validator::oneOfEnum($product['tone'], Tone::class, 'tone');
+
+$soldOut = $product['stock'] === 0;
+
+$button = ['class' => 'btn'];
+
+AttributeBag::setMany(
+    $button,
+    [
+        'type' => 'button',
+        'disabled' => $soldOut,
+        // Nested arrays expand to prefixed attributes; an array value becomes JSON that is safe inside quotes.
+        'data' => [
+            'action' => 'cart#add',
+            'product' => ['id' => $product['id'], 'name' => $product['name'], 'price' => $product['price']],
+        ],
+        'aria' => ['label' => "Add {$product['name']} to the cart", 'disabled' => $soldOut],
+        'style' => ['--accent' => '#0d6efd', 'min-width' => '12rem'],
+    ],
+);
+
+CSSClass::add($button, ['btn-primary', $soldOut ? 'is-sold-out' : null]);
+
+echo Template::render(
+    "<article class=\"card\">\n{title}\n{badge}\n{button}\n</article>",
+    [
+        '{title}' => '<h3>' . Encode::content($product['name']) . '</h3>',
+        '{badge}' => '<span' . Attributes::render(['class' => ['badge', Tone::from($product['tone'])]]) . '>'
+            . ($soldOut ? 'Sold out' : 'In stock') . '</span>',
+        '{button}' => '<button' . Attributes::render($button) . '>Add to cart</button>',
+    ],
+);
+```
+
+```html
+<article class="card">
+<h3>Aeron "Remastered" &lt;script&gt;alert(1)&lt;/script&gt;</h3>
+<span class="badge badge-danger">Sold out</span>
+<button class="btn btn-primary is-sold-out" type="button" disabled data-action="cart#add" data-product='{"id":4211,"name":"Aeron \u0022Remastered\u0022 \u003Cscript\u003Ealert(1)\u003C\/script\u003E","price":1195}' style='--accent: #0d6efd; min-width: 12rem;' aria-label="Add Aeron &quot;Remastered&quot; &lt;script&gt;alert(1)&lt;/script&gt; to the cart" aria-disabled="true">Add to cart</button>
+</article>
+```
+
+Four things happened without a line of escaping code in the application:
+
+- The name is text in the heading, an attribute value in `aria-label` and a JSON string in `data-product`, and each
+  place got its own encoding. The cart script reads `JSON.parse(button.dataset.product).name` and receives the name
+  exactly as the seller typed it.
+- `data`, `aria` and `style` arrays expanded into `data-*` and `aria-*` attributes and a style declaration.
+- `disabled` rendered as a bare attribute, `aria-disabled` as the text `true`, and the `null` class was dropped.
+- The attributes came out in the package's priority order (`class`, `type`, ...), whatever order the array had.
+
+A form field uses the same helpers. Here the e-mail field of a sign-in form is rendered again after a failed attempt,
+with the submitted value, an error message and the classes of an invalid control.
 
 ```php
 use UIAwesome\Html\Helper\{AttributeBag, Attributes, CSSClass, Encode, Naming, Template, Validator};
@@ -108,6 +182,15 @@ echo Template::render(
 The attributes come out in the package's priority order (`class`, `id`, `name`, `type`, ...), not in insertion order,
 and `required` renders as a bare boolean attribute.
 
+A token of `Template::render()` can also hold markup, which must be trusted. Purify HTML that comes from users first,
+for example with [`ui-awesome/html-purifier`](https://github.com/ui-awesome/html-purifier), and place it in the content
+of an element:
+
+```php
+$purifier = new \uiawesome\htmlpurifier\Purifier();
+echo Template::render('<article>{comment}</article>', ['{comment}' => $purifier->purify($comment)]);
+```
+
 The same helpers cover the other outcomes:
 
 ```php
@@ -122,10 +205,6 @@ echo Encode::content('Tom &amp; Jerry');
 // Tom &amp;amp; Jerry
 echo Encode::content('Tom &amp; Jerry', false);
 // Tom &amp; Jerry
-
-// A variant is validated against its allow-list before it is formatted into a class name.
-echo CSSClass::render('lg', 'btn-%s', ['sm', 'md', 'lg']);
-// btn-lg
 
 // DOM and XML APIs encode values themselves: normalize without encoding to avoid double escaping.
 Attributes::normalizeAttributes(['title' => 'Tom & "Jerry"', 'data' => ['id' => 7]], encode: false);
@@ -144,7 +223,7 @@ echo Attributes::render(['href' => 'javascript:alert(1)']);
 ```
 
 The [usage examples](https://github.com/ui-awesome/html-helper/blob/main/docs/examples.md) cover each helper in turn,
-including `Enum`, `Naming` patterns and IDs, `LineBreakNormalizer` and the numeric validators.
+including `Enum`, `Naming` names and IDs, and the numeric validators.
 
 ## Documentation
 
@@ -175,7 +254,7 @@ required.
 
 ## Package information
 
-[![PHP](https://img.shields.io/badge/%3E%3D8.3-777BB4.svg?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net/releases/8.3/en.php)
+[![PHP](https://img.shields.io/badge/%3E%3D8.4-777BB4.svg?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net/releases/8.4/en.php)
 [![Latest Stable Version](https://img.shields.io/packagist/v/ui-awesome/html-helper.svg?style=for-the-badge&logo=packagist&logoColor=white&label=Stable)](https://packagist.org/packages/ui-awesome/html-helper)
 [![Total Downloads](https://img.shields.io/packagist/dt/ui-awesome/html-helper.svg?style=for-the-badge&logo=composer&logoColor=white&label=Downloads)](https://packagist.org/packages/ui-awesome/html-helper)
 
