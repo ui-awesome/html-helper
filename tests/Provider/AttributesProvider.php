@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UIAwesome\Html\Helper\Tests\Provider;
 
+use Generator;
 use PHPForge\Support\Stub\{BackedInteger, BackedString};
 use Stringable;
 
@@ -12,6 +13,23 @@ use Stringable;
  */
 final class AttributesProvider
 {
+    /**
+     * Strings that break JSON or HTML when they are not encoded, or change when they are encoded twice.
+     */
+    private const array HOSTILE_STRINGS = [
+        'ampersand' => 'Salt & Pepper',
+        'apostrophe' => "it's",
+        'attribute break' => "\" onmouseover=\"alert(1)\" ' onfocus='alert(2)",
+        'backslash' => 'C:\temp\new',
+        'double quote' => 'Aeron "Remastered"',
+        'entity' => '&amp; &lt;b&gt; &quot; &#39;',
+        'line breaks' => "first\nsecond\r\nthird",
+        'script end' => '</script><script>alert(1)</script>',
+        'tag' => '<b>bold</b>',
+        'unicode' => "Ünïcödé 東京 🚀 \u{2028}",
+        'unicode escape' => '\u0022 \u003C',
+    ];
+
     /**
      * @return array<string, array{string, mixed[]}>
      */
@@ -196,6 +214,62 @@ final class AttributesProvider
     }
 
     /**
+     * @return Generator<string, array{mixed[]}>
+     */
+    public static function hostileValues(): Generator
+    {
+        foreach (self::HOSTILE_STRINGS as $label => $string) {
+            $json = [$string => $string];
+
+            yield "aria JSON, {$label}" => [['aria' => ['x' => $json]]];
+            yield "aria value, {$label}" => [['aria' => ['x' => $string]]];
+            yield "class item, {$label}" => [['class' => ['btn', $string]]];
+            yield "class JSON after a name, {$label}" => [['class' => ['btn', $json]]];
+            yield "class JSON before a name, {$label}" => [['class' => [$json, 'btn']]];
+            yield "closure value, {$label}" => [['title' => static fn(): string => $string]];
+            yield "data JSON, {$label}" => [['data' => ['x' => $json]]];
+            yield "data value, {$label}" => [['data' => ['x' => $string]]];
+            yield "event JSON, {$label}" => [['on' => ['click' => $json]]];
+            yield "event value, {$label}" => [['on' => ['click' => $string]]];
+            yield "plain JSON, {$label}" => [['x-config' => $json]];
+            yield "plain value, {$label}" => [['title' => $string]];
+            yield "style JSON, {$label}" => [['style' => ['--x' => $json]]];
+            yield "style property, {$label}" => [['style' => [$string => 'red']]];
+            yield "style value, {$label}" => [['style' => ['content' => $string]]];
+        }
+    }
+
+    /**
+     * @return Generator<string, array{string, mixed[], mixed[]}>
+     */
+    public static function jsonRoundTrip(): Generator
+    {
+        foreach (self::HOSTILE_STRINGS as $label => $string) {
+            $value = $string;
+
+            for ($depth = 1; $depth <= 3; ++$depth) {
+                $value = [$string => $value, 'list' => [$value]];
+
+                yield "aria, {$label}, depth {$depth}" => [
+                    'aria-x',
+                    ['aria' => ['x' => $value]],
+                    $value,
+                ];
+                yield "data, {$label}, depth {$depth}" => [
+                    'data-x',
+                    ['data' => ['x' => $value]],
+                    $value,
+                ];
+                yield "plain name, {$label}, depth {$depth}" => [
+                    'x-config',
+                    ['x-config' => $value],
+                    $value,
+                ];
+            }
+        }
+    }
+
+    /**
      * @return array<string, array{string, mixed[]}>
      */
     public static function maliciousValues(): array
@@ -217,7 +291,7 @@ final class AttributesProvider
                 ],
             ],
             'nested array with script tag' => [
-                ' data-key=\'{"sub":"\u0026lt;script\u0026gt;"}\'',
+                ' data-key=\'{"sub":"\u003Cscript\u003E"}\'',
                 [
                     'data' => [
                         'key' => ['sub' => '<script>'],
@@ -256,7 +330,26 @@ final class AttributesProvider
                         ['state' => 'active'],
                     ],
                 ],
-                ['class' => '{"state":"active"}'],
+                ['class' => '{&quot;state&quot;:&quot;active&quot;}'],
+            ],
+            'class array item serialized with encode false' => [
+                [
+                    'class' => [
+                        'btn',
+                        ['state' => '<b>'],
+                    ],
+                ],
+                ['class' => 'btn {"state":"\u003Cb\u003E"}'],
+                false,
+            ],
+            'closure string encoded once' => [
+                ['title' => static fn(): string => 'R&amp;D'],
+                ['title' => 'R&amp;amp;D'],
+            ],
+            'closure string with encode false' => [
+                ['title' => static fn(): string => 'R&D'],
+                ['title' => 'R&D'],
+                false,
             ],
             'data attribute with boolean true' => [
                 [
@@ -338,6 +431,10 @@ final class AttributesProvider
                 ],
                 ['class' => 'btn value'],
             ],
+            'data attribute with float rounded as string' => [
+                ['data' => ['ratio' => 0.1 + 0.2]],
+                ['data-ratio' => '0.3'],
+            ],
             'enum inside data array' => [
                 ['data' => ['size' => BackedString::VALUE]],
                 ['data-size' => 'value'],
@@ -349,12 +446,12 @@ final class AttributesProvider
             ],
             'json flags in generic array with encode true' => [
                 ['data' => ['tags' => ['<tag>']]],
-                ['data-tags' => '["\u0026lt;tag\u0026gt;"]'],
+                ['data-tags' => '["\u003Ctag\u003E"]'],
                 true,
             ],
             'json flags in style array with encode true' => [
                 ['style' => ['--custom' => ['<val>']]],
-                ['style' => '--custom: ["\u0026lt;val\u0026gt;"];'],
+                ['style' => '--custom: ["\u003Cval\u003E"];'],
                 true,
             ],
             'nested json with encode false' => [
@@ -390,7 +487,7 @@ final class AttributesProvider
                         'click' => ['payload' => '<tag>'],
                     ],
                 ],
-                ['onclick' => '{"payload":"\u0026lt;tag\u0026gt;"}'],
+                ['onclick' => '{"payload":"\u003Ctag\u003E"}'],
                 true,
             ],
             'on expansion keeps exact key on' => [

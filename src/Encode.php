@@ -4,9 +4,57 @@ declare(strict_types=1);
 
 namespace UIAwesome\Html\Helper;
 
-use UIAwesome\Html\Helper\Base\BaseEncode;
+use Stringable;
+
+use function htmlspecialchars;
 
 /**
- * Provides the concrete entry point for HTML content and attribute encoding.
+ * Provides HTML encoding for content and attribute values.
+ *
+ * {@see htmlspecialchars()} for encoding implementation details.
+ *
+ * @see https://www.php.net/manual/en/function.htmlspecialchars.php
  */
-final class Encode extends BaseEncode {}
+final class Encode
+{
+    /**
+     * Encodes special characters into HTML entities for use as HTML tag content.
+     *
+     * Encodes `&`, `<`, and `>` using `ENT_HTML5 | ENT_SUBSTITUTE`.
+     *
+     * @param string|Stringable $content Content to be encoded for safe HTML output.
+     * @param bool $doubleEncode Whether to encode existing entities (default: `true`).
+     * @param string $charset Character encoding to use (default: `UTF-8`).
+     *
+     * @return string Encoded HTML content safe for tag placement.
+     *
+     * @see https://html.spec.whatwg.org/#attribute-value-(single-quoted)-state
+     * @see https://html.spec.whatwg.org/#attribute-value-(double-quoted)-state
+     */
+    public static function content(string|Stringable $content, bool $doubleEncode = true, string $charset = 'UTF-8'): string
+    {
+        return htmlspecialchars((string) $content, ENT_HTML5 | ENT_SUBSTITUTE, $charset, $doubleEncode);
+    }
+
+    /**
+     * Encodes special characters into HTML entities for use as HTML tag quoted attribute values.
+     *
+     * Encodes `&`, `<`, `>`, `"`, and `'` using `ENT_HTML5 | ENT_SUBSTITUTE | ENT_QUOTES`.
+     *
+     * @param float|int|string|Stringable|null $value Attribute value to be encoded for safe HTML output.
+     * @param bool $doubleEncode Whether to encode existing entities (default: `true`).
+     * @param string $charset Character encoding to use (default: `UTF-8`).
+     *
+     * @return string Encoded HTML attribute value safe for quoted placement.
+     *
+     * @see https://html.spec.whatwg.org/#attribute-value-(single-quoted)-state
+     * @see https://html.spec.whatwg.org/#attribute-value-(double-quoted)-state
+     */
+    public static function value(
+        float|int|string|Stringable|null $value,
+        bool $doubleEncode = true,
+        string $charset = 'UTF-8',
+    ): string {
+        return htmlspecialchars((string) $value, ENT_HTML5 | ENT_SUBSTITUTE | ENT_QUOTES, $charset, $doubleEncode);
+    }
+}

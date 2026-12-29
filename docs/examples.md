@@ -106,7 +106,7 @@ CSSClass::add($attributes, 'layout layout--compact', true);
 
 ### Validate a variant against an allow-list
 
-`CSSClass::render()` validates the variant and formats the final class using `sprintf()`.
+`Validator::oneOf()` throws for a variant outside the list, so the class name is built only from an allowed value.
 
 ```php
 <?php
@@ -114,11 +114,15 @@ CSSClass::add($attributes, 'layout layout--compact', true);
 declare(strict_types=1);
 
 use UIAwesome\Html\Helper\CSSClass;
+use UIAwesome\Html\Helper\Validator;
 
+$attributes = ['class' => 'btn'];
 $variant = 'primary';
 
-$buttonVariantClass = CSSClass::render($variant, 'btn-%s', ['primary', 'secondary', 'ghost']);
-// btn-primary
+Validator::oneOf($variant, ['primary', 'secondary', 'ghost'], 'variant');
+CSSClass::add($attributes, "btn-{$variant}");
+
+// $attributes['class'] is now "btn btn-primary".
 ```
 
 ## Encode
@@ -229,6 +233,9 @@ $name = Naming::generateArrayableName('tags');
 
 ### Generate unique IDs for components
 
+`Naming::generateId()` appends 16 random hexadecimal characters to the prefix. Pass the ID explicitly when the output
+must be the same on every render, as in tests and cached fragments.
+
 ```php
 <?php
 
@@ -237,36 +244,7 @@ declare(strict_types=1);
 use UIAwesome\Html\Helper\Naming;
 
 $id = Naming::generateId('toast-');
-// toast-...
-```
-
-### Convert a regular expression literal for the HTML `pattern` attribute
-
-```php
-<?php
-
-declare(strict_types=1);
-
-use UIAwesome\Html\Helper\Naming;
-
-$pattern = Naming::convertToPattern('/^[a-z]+$/i');
-// ^[a-z]+$
-```
-
-### Extract short class names
-
-```php
-<?php
-
-declare(strict_types=1);
-
-use UIAwesome\Html\Helper\Naming;
-
-$short = Naming::getShortNameClass('App\\Model\\User');
-// User::class
-
-$shortNoSuffix = Naming::getShortNameClass('App\\Model\\User', suffix: false);
-// User
+// toast-9f86d081884c7d65
 ```
 
 ## Template

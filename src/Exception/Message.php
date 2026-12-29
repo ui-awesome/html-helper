@@ -24,24 +24,9 @@ enum Message: string
     case FORM_MODEL_NAME_CANNOT_BE_EMPTY = 'Form model name cannot be empty for tabular inputs.';
 
     /**
-     * Indicates an invalid delimiter.
-     */
-    case INCORRECT_DELIMITER = 'Incorrect delimiter.';
-
-    /**
-     * Indicates an invalid regular expression literal.
-     */
-    case INCORRECT_REGEXP = 'Incorrect regular expression or malformed pattern.';
-
-    /**
      * Indicates that a key is not a non-empty `string`.
      */
     case KEY_MUST_BE_NON_EMPTY_STRING = 'Key must be a non-empty string.';
-
-    /**
-     * Indicates that the regular expression literal is too short.
-     */
-    case LENGTH_LESS_THAN_TWO = "Length of the regular expression cannot be less than '2'.";
 
     /**
      * Indicates that a value is outside the allowed list.
@@ -50,6 +35,8 @@ enum Message: string
 
     /**
      * Indicates that a value type is unsupported.
+     *
+     * The argument is the type name that `get_debug_type()` returns: the class name for an object.
      */
     case VALUE_SHOULD_BE_ARRAY_SCALAR_NULL_ENUM = "Value should be of type 'array', 'scalar', 'null', or 'enum'; "
         . "'%s' given.";

@@ -4,14 +4,22 @@ This package provides a consistent set of [Composer](https://getcomposer.org/) s
 
 Tool references:
 
+- [Actionlint](https://github.com/rhysd/actionlint) for GitHub Actions workflow linting.
+- [Codespell](https://github.com/codespell-project/codespell) for spelling checks.
 - [Composer Require Checker](https://github.com/maglnet/ComposerRequireChecker) for dependency definition checks.
 - [Easy Coding Standard (ECS)](https://github.com/easy-coding-standard/easy-coding-standard) for coding standards.
+- [EditorConfig Checker](https://github.com/editorconfig-checker/editorconfig-checker) for EditorConfig compliance.
+- [Gitleaks](https://github.com/gitleaks/gitleaks) for secret scanning.
 - [Infection](https://infection.github.io/) for mutation testing.
+- [Markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) for Markdown linting.
 - [PHPBench](https://github.com/phpbench/phpbench) for wall-time benchmarks.
 - [PHPStan](https://phpstan.org/) for static analysis.
 - [PHPUnit](https://phpunit.de/) for unit tests.
+- [Prettier](https://prettier.io/) for Markdown and YAML formatting checks.
 - [Rector](https://github.com/rectorphp/rector) for automated refactoring.
 - [Tally](https://github.com/phpstan/tally) for instruction-count benchmarks.
+- [Yamllint](https://github.com/adrienverge/yamllint) for YAML linting.
+- [Zizmor](https://github.com/zizmorcore/zizmor) for GitHub Actions security audits.
 
 ## Automated refactoring (Rector)
 
@@ -29,14 +37,14 @@ composer rector-check
 
 ## Benchmarks (Tally and PHPBench)
 
-Both suites run the same deterministic corpus, defined once in `benchmarks/Support/Corpus.php`. Each of its 54 cases is
+Both suites run the same deterministic corpus, defined once in `benchmarks/Support/Corpus.php`. Each of its 50 cases is
 a batch of calls to one public helper, weighted towards attribute rendering: typical tags, tags with one, four and eight
 flat attributes, a tag with many attributes, `class`, `style`, `data` and `aria` arrays, boolean, `null`, enum, escaped
 and multibyte values, SVG paths, and pages of 1,000 tags with Bootstrap and Tailwind class lists. The other cases cover
 encoding, CSS classes (including Tailwind lists and lists that need whitespace splitting), attribute bags, enum
-normalization, naming, templates, line breaks and validation. Each case checks once, outside the measured code, that
-every call returns its exact expected output. The benchmarks call only the public helpers, so the benchmarks of a change
-also run on its base commit.
+normalization, naming, templates and validation. Each case checks once, outside the measured code, that every call
+returns its exact expected output. The benchmarks call only the public helpers, so the benchmarks of a change also run
+on its base commit.
 
 PCRE marks a string that passed the UTF-8 check of a pattern with the `u` modifier, so a call that received the same
 string again would skip the check. `CSSClass::add()`, `Naming::generateInputName()` and `Naming::generateInputId()`
@@ -96,6 +104,9 @@ commit. Tally fails the job on a regression; PHPBench publishes its comparison i
 
 ## Coding standards (ECS)
 
+ECS uses PER Coding Style and the PHP 8.4 rules from `php-forge/coding-standard`. StyleCI uses the `.styleci.yml` that
+the same package distributes.
+
 Check coding standards without modifying files.
 
 ```bash
@@ -112,7 +123,10 @@ composer ecs
 
 Verify that runtime dependencies are correctly declared in `composer.json`.
 
+CI installs Composer Require Checker as a separate tool. Install it once to run the check locally.
+
 ```bash
+composer global require maglnet/composer-require-checker
 composer check-dependencies
 ```
 
@@ -124,10 +138,34 @@ Run mutation testing.
 composer mutation
 ```
 
-Run mutation testing with static analysis enabled.
+Run mutation testing with PHPStan static analysis enabled.
 
 ```bash
 composer mutation-static
+```
+
+Thresholds, thread count and memory options live in `infection.json5`. CI enforces the same thresholds.
+
+## Repository quality checks
+
+CI runs actionlint, codespell, EditorConfig Checker, markdownlint-cli2, Prettier and yamllint through the shared
+[yii2-framework/actions](https://github.com/yii2-framework/actions) quality workflow, at the version pinned in
+`.github/workflows/quality.yml`. Each tool uses the default configuration stored beside its action in that repository.
+
+`.editorconfig` covers charset, line endings, indentation and trailing whitespace only. Prettier takes the remaining
+rules from the shared
+[`actions/prettier/quality.json`](https://github.com/yii2-framework/actions/blob/main/actions/prettier/quality.json):
+Markdown wraps prose at 120 columns (`proseWrap: always`), and `CHANGELOG.md` keeps its line breaks. To check formatting
+before pushing, pass a copy of that file to Prettier.
+
+```bash
+prettier --check --config /path/to/quality.json '**/*.md' '**/*.{yml,yaml}'
+```
+
+Make actionlint and ShellCheck available on `PATH` to lint workflows locally.
+
+```bash
+composer actionlint
 ```
 
 ## Static analysis (PHPStan)
@@ -144,18 +182,6 @@ Run the full test suite.
 
 ```bash
 composer tests
-```
-
-## Repository quality checks
-
-CI runs actionlint, codespell, EditorConfig Checker, markdownlint-cli2, Prettier and yamllint through the shared
-[yii2-framework/actions](https://github.com/yii2-framework/actions) quality workflow, with the configuration bundled in
-that workflow. The repository's formatting rules stay in `.editorconfig`.
-
-Make actionlint and ShellCheck available on `PATH` to lint workflows locally.
-
-```bash
-composer actionlint
 ```
 
 ## Workflow security checks
@@ -194,4 +220,4 @@ Run PHPStan with a different memory limit.
 composer static -- --memory-limit=512M
 ```
 
-[Back to documentation](../README.md#documentation) [Usage examples](examples.md)
+[Back to documentation](../README.md#documentation)

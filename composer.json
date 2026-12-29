@@ -1,7 +1,7 @@
 {
     "name": "ui-awesome/html-helper",
     "type": "library",
-    "description": "HTML helpers for PHP: attribute rendering, CSS class management, content encoding, sanitization, and template normalization.",
+    "description": "HTML helpers for PHP: attribute rendering, CSS class management, content encoding, and template normalization.",
     "keywords": [
         "ui-awesome",
         "html",
@@ -9,7 +9,6 @@
         "attributes",
         "css-class",
         "encode",
-        "sanitize",
         "template",
         "normalizer",
         "php"
@@ -24,20 +23,22 @@
         }
     ],
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "ext-mbstring": "*"
     },
     "require-dev": {
         "infection/infection": "^0.35",
-        "maglnet/composer-require-checker": "^4.1",
-        "php-forge/coding-standard": "^0.3",
+        "php-forge/coding-standard": "^0.4",
         "php-forge/support": "^0.3",
         "phpbench/phpbench": "^1.7.1",
         "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan": "^2.2",
-        "phpstan/phpstan-strict-rules": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.0.3",
         "phpstan/tally": "^1.0.2",
         "phpunit/phpunit": "^12.5"
+    },
+    "suggest": {
+        "ui-awesome/html-purifier": "Purifies user-supplied markup before it is passed as a Template::render() token."
     },
     "autoload": {
         "psr-4": {
@@ -52,7 +53,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.8.x-dev"
+            "dev-main": "0.9.x-dev"
         },
         "skills": {
             "source": "skills"
@@ -70,8 +71,11 @@
         "check-dependencies": "composer-require-checker check",
         "ecs": "ecs check --fix",
         "ecs-check": "ecs check --ansi",
-        "mutation": "infection --threads=4 --ignore-msi-with-no-mutations --min-msi=100 --min-covered-msi=100",
-        "mutation-static": "@mutation --static-analysis-tool=phpstan --static-analysis-tool-options=--memory-limit=-1",
+        "mutation": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php -d memory_limit=-1 vendor/bin/infection"
+        ],
+        "mutation-static": "@mutation --static-analysis-tool=phpstan",
         "phpbench": [
             "Composer\\Config::disableProcessTimeout",
             "phpbench run --report=aggregate"

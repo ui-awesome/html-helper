@@ -11,9 +11,8 @@ use UIAwesome\Html\Helper\Exception\Message;
 use UIAwesome\Html\Helper\Naming;
 use UIAwesome\Html\Helper\Tests\Provider\NamingProvider;
 
-use function ini_get;
-use function ini_set;
-use function str_repeat;
+use function array_unique;
+use function preg_quote;
 
 /**
  * Unit tests for the {@see Naming} helper.
@@ -23,28 +22,6 @@ use function str_repeat;
 #[Group('helper')]
 final class NamingTest extends TestCase
 {
-    #[DataProviderExternal(NamingProvider::class, 'regularExpressionPattern')]
-    public function testConvertToPattern(string $expected, string $regexp, string|null $delimiter = null): void
-    {
-        self::assertSame(
-            $expected,
-            Naming::convertToPattern($regexp, $delimiter),
-            'Should convert to pattern as expected for each data set.',
-        );
-    }
-
-    #[DataProviderExternal(NamingProvider::class, 'regularExpressionPatternInvalid')]
-    public function testConvertToPatternWithValueInvalid(
-        string $regexp,
-        string|null $delimiter,
-        string $message,
-    ): void {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage($message);
-
-        Naming::convertToPattern($regexp, $delimiter);
-    }
-
     #[DataProviderExternal(NamingProvider::class, 'arrayableName')]
     public function testGenerateArrayableName(string $attribute, string $expected): void
     {
@@ -55,21 +32,37 @@ final class NamingTest extends TestCase
         );
     }
 
-    public function testGenerateIdMatchesHexPattern(): void
+    public function testGenerateIdAppendsHexCharactersToTheDefaultPrefix(): void
     {
         self::assertMatchesRegularExpression(
-            '/^id-[0-9a-f]{13}$/',
+            '/^id-[0-9a-f]{16}$/D',
             Naming::generateId(),
-            'Should generate an ID matching the expected hex pattern.',
+            "Format: 'id-' followed by 16 hexadecimal characters.",
         );
     }
 
-    public function testGenerateIdWithPrefixMatchesPrefixedHexPattern(): void
+    public function testGenerateIdReturnsDistinctIdentifiers(): void
+    {
+        $ids = [];
+
+        for ($i = 0; $i < 10000; ++$i) {
+            $ids[] = Naming::generateId();
+        }
+
+        self::assertCount(
+            10000,
+            array_unique($ids),
+            'Every identifier must be distinct.',
+        );
+    }
+
+    #[DataProviderExternal(NamingProvider::class, 'idPrefix')]
+    public function testGenerateIdUsesThePrefixAsGiven(string $prefix): void
     {
         self::assertMatchesRegularExpression(
-            '/^prefix-[0-9a-f]{13}$/',
-            Naming::generateId('prefix-'),
-            'Should generate a prefixed ID matching the expected hex pattern.',
+            '/^' . preg_quote($prefix, '/') . '[0-9a-f]{16}$/D',
+            Naming::generateId($prefix),
+            'Prefix must precede 16 hexadecimal characters.',
         );
     }
 
@@ -106,33 +99,6 @@ final class NamingTest extends TestCase
         );
     }
 
-    public function testGetShortNameClass(): void
-    {
-        self::assertSame(
-            'NamingTest::class',
-            Naming::getShortNameClass(self::class),
-            'Should return the short name of the class with suffix.',
-        );
-    }
-
-    public function testGetShortNameClassWithLowercase(): void
-    {
-        self::assertSame(
-            'namingtest',
-            Naming::getShortNameClass(self::class, false, true),
-            'Should return the short name of the class in lowercase without suffix.',
-        );
-    }
-
-    public function testGetShortNameClassWithoutSuffix(): void
-    {
-        self::assertSame(
-            'NamingTest',
-            Naming::getShortNameClass(self::class, false),
-            'Should return the short name of the class without suffix.',
-        );
-    }
-
     public function testThrowInvalidArgumentExceptionForEmptyFormModelWithTabularInput(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -151,25 +117,5 @@ final class NamingTest extends TestCase
         );
 
         Naming::generateInputName('TestForm', 'content body');
-    }
-
-    public function testThrowInvalidArgumentExceptionForRegExpExceedingBacktrackLimit(): void
-    {
-        $originalLimit = ini_get('pcre.backtrack_limit');
-
-        ini_set('pcre.backtrack_limit', '1');
-
-        try {
-            $regexp = '/' . str_repeat('\\x{41}', 1000) . '/';
-
-            $this->expectException(InvalidArgumentException::class);
-            $this->expectExceptionMessage(
-                Message::INCORRECT_REGEXP->getMessage(),
-            );
-
-            Naming::convertToPattern($regexp);
-        } finally {
-            ini_set('pcre.backtrack_limit', $originalLimit);
-        }
     }
 }

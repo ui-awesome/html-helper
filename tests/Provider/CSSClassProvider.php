@@ -20,36 +20,6 @@ use function str_repeat;
 final class CSSClassProvider
 {
     /**
-     * @return array<string, array{string|UnitEnum, string, list<string|UnitEnum>, string, string}>
-     */
-    public static function renderValues(): array
-    {
-        return [
-            'single enum' => [
-                BackedString::VALUE,
-                'btn-%s',
-                ['sm', 'value'],
-                'btn-value',
-                'Should match Enum value against string whitelist and render.',
-            ],
-            'valid enum' => [
-                BackedString::VALUE,
-                'alert-%s',
-                [BackedString::VALUE, BackedInteger::VALUE],
-                'alert-value',
-                'Should render formatted class string for valid Enum input.',
-            ],
-            'valid string' => [
-                'info',
-                'alert-%s',
-                ['info', 'warning', 'danger'],
-                'alert-info',
-                'Should render formatted class string for valid string input.',
-            ],
-        ];
-    }
-
-    /**
      * @return array<
      *   string,
      *   array{
