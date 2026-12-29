@@ -87,17 +87,17 @@ AttributeBag::setMany(
         'data' => [
             'action' => 'cart#add',
             'product' => [
-                'id' => $product['id'], 
-                'name' => $product['name'], 
+                'id' => $product['id'],
+                'name' => $product['name'],
                 'price' => $product['price'],
             ],
         ],
         'aria' => [
-            'label' => "Add {$product['name']} to the cart", 
+            'label' => "Add {$product['name']} to the cart",
             'disabled' => $soldOut,
         ],
         'style' => [
-            '--accent' => '#0d6efd', 
+            '--accent' => '#0d6efd',
             'min-width' => '12rem',
         ],
     ],
