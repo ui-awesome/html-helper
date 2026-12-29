@@ -86,10 +86,20 @@ AttributeBag::setMany(
         // Nested arrays expand to prefixed attributes; an array value becomes JSON that is safe inside quotes.
         'data' => [
             'action' => 'cart#add',
-            'product' => ['id' => $product['id'], 'name' => $product['name'], 'price' => $product['price']],
+            'product' => [
+                'id' => $product['id'],
+                'name' => $product['name'],
+                'price' => $product['price'],
+            ],
         ],
-        'aria' => ['label' => "Add {$product['name']} to the cart", 'disabled' => $soldOut],
-        'style' => ['--accent' => '#0d6efd', 'min-width' => '12rem'],
+        'aria' => [
+            'label' => "Add {$product['name']} to the cart",
+            'disabled' => $soldOut,
+        ],
+        'style' => [
+            '--accent' => '#0d6efd',
+            'min-width' => '12rem',
+        ],
     ],
 );
 
@@ -166,9 +176,12 @@ CSSClass::add($attributes, 'is-invalid');
 echo Template::render(
     "{label}\n{input}\n{error}",
     [
-        '{label}' => '<label for="signin-email">' . Encode::content('E-mail & login') . '</label>',
-        '{input}' => '<input' . Attributes::render($attributes) . '>',
-        '{error}' => '<p id="signin-email-error">' . Encode::content('Use a <real> address.') . '</p>',
+        '{label}' => '<label for="signin-email">'
+            . Encode::content('E-mail & login') . '</label>',
+        '{input}' => '<input'
+            . Attributes::render($attributes) . '>',
+        '{error}' => '<p id="signin-email-error">'
+            . Encode::content('Use a <real> address.') . '</p>',
     ],
 );
 ```
@@ -188,7 +201,10 @@ of an element:
 
 ```php
 $purifier = new \uiawesome\htmlpurifier\Purifier();
-echo Template::render('<article>{comment}</article>', ['{comment}' => $purifier->purify($comment)]);
+echo Template::render(
+    '<article>{comment}</article>',
+    ['{comment}' => $purifier->purify($comment)],
+);
 ```
 
 The same helpers cover the other outcomes:
@@ -207,7 +223,13 @@ echo Encode::content('Tom &amp; Jerry', false);
 // Tom &amp; Jerry
 
 // DOM and XML APIs encode values themselves: normalize without encoding to avoid double escaping.
-Attributes::normalizeAttributes(['title' => 'Tom & "Jerry"', 'data' => ['id' => 7]], encode: false);
+Attributes::normalizeAttributes(
+    [
+        'title' => 'Tom & "Jerry"',
+        'data' => ['id' => 7],
+    ],
+    encode: false,
+);
 // ['title' => 'Tom & "Jerry"', 'data-id' => '7']
 
 // A value outside the allowed list throws InvalidArgumentException.
