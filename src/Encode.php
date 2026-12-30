@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Helper;
+namespace uiawesome\html\helper;
 
 use Stringable;
 

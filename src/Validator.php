@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Helper;
+namespace uiawesome\html\helper;
 
 use BackedEnum;
 use InvalidArgumentException;
 use Stringable;
 use TypeError;
-use UIAwesome\Html\Helper\Exception\Message;
+use uiawesome\html\helper\exception\Message;
 use UnitEnum;
 
 use function ctype_digit;
@@ -21,6 +21,7 @@ use function is_string;
 use function max;
 use function str_ends_with;
 use function stripos;
+use function strtolower;
 use function substr;
 
 /**
@@ -144,9 +145,12 @@ final class Validator
     /**
      * Validates that a value is one of the backing values of an enum for an HTML attribute or tag argument.
      *
-     * Gives the same result as {@see oneOf()} with the cases of the enum as the allowed list, without building that
-     * list: the value is looked up with `tryFrom()`, and the cases are read only to report a value that is not found.
-     * If the value is empty or `null`, validation passes.
+     * A backing value in lowercase matches in any ASCII letter case, as the keywords of an HTML enumerated attribute do.
+     * A backing value with an uppercase letter matches only as declared. The value is not changed, so the caller keeps
+     * its own spelling. Use {@see oneOf()} with the cases of the enum for an exact match.
+     *
+     * The value is looked up with `tryFrom()`, and the cases are read only to report a value that is not found. If the
+     * value is empty or `null`, validation passes.
      *
      * @param int|string|Stringable|UnitEnum|null $value Value to validate.
      * @param string $enum Backed enum class whose backing values are the allowed values.
@@ -155,6 +159,8 @@ final class Validator
      * @phpstan-param class-string<BackedEnum> $enum
      *
      * @throws InvalidArgumentException if the value is not one of the backing values of the enum.
+     *
+     * @see https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#keywords-and-enumerated-attributes
      */
     public static function oneOfEnum(
         int|string|Stringable|UnitEnum|null $value,
@@ -171,7 +177,10 @@ final class Validator
         }
 
         try {
-            if ($enum::tryFrom($normalizedValue) !== null) {
+            if (
+                $enum::tryFrom($normalizedValue) !== null
+                || (is_string($normalizedValue) && $enum::tryFrom(strtolower($normalizedValue)) !== null)
+            ) {
                 return;
             }
         } catch (TypeError) {

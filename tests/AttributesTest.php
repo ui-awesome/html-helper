@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Helper\Tests;
+namespace uiawesome\html\helper\tests;
 
+use InvalidArgumentException;
 use PHPForge\Support\Stub\BackedString;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
 use ReflectionClassConstant;
 use Stringable;
-use UIAwesome\Html\Helper\Attributes;
-use UIAwesome\Html\Helper\Tests\Provider\AttributesProvider;
+use uiawesome\html\helper\{Attributes, CSSClass};
+use uiawesome\html\helper\exception\Message;
+use uiawesome\html\helper\tests\provider\AttributesProvider;
 
 use function html_entity_decode;
 use function json_decode;
@@ -24,6 +26,20 @@ use function preg_match;
 #[Group('helper')]
 final class AttributesTest extends TestCase
 {
+    /**
+     * @param list<mixed[]> $layers
+     * @param mixed[] $expected
+     */
+    #[DataProviderExternal(AttributesProvider::class, 'merge')]
+    public function testMerge(array $layers, array $expected): void
+    {
+        self::assertSame(
+            $expected,
+            Attributes::merge(...$layers),
+            'Attributes must be merged under their full names.',
+        );
+    }
+
     /**
      * @param mixed[] $attributes
      * @param mixed[] $expected
@@ -72,6 +88,40 @@ final class AttributesTest extends TestCase
     /**
      * @param mixed[] $attributes
      */
+    #[DataProviderExternal(AttributesProvider::class, 'bothForms')]
+    public function testRenderAttributeInBothForms(string $expected, array $attributes): void
+    {
+        self::assertSame(
+            $expected,
+            Attributes::render($attributes),
+            'Last value must win, whatever its form.',
+        );
+    }
+
+    public function testRenderAttributeInBothFormsCallsClosureOnce(): void
+    {
+        $calls = 0;
+
+        Attributes::render(
+            [
+                'aria' => ['label' => 'first'],
+                'aria-label' => 'second',
+                'title' => static function () use (&$calls): string {
+                    return 'call ' . ++$calls;
+                },
+            ],
+        );
+
+        self::assertSame(
+            1,
+            $calls,
+            'Closure of another attribute must be called once.',
+        );
+    }
+
+    /**
+     * @param mixed[] $attributes
+     */
     #[DataProviderExternal(AttributesProvider::class, 'attributeOrdering')]
     public function testRenderAttributeOrdering(string $expected, array $attributes): void
     {
@@ -79,6 +129,19 @@ final class AttributesTest extends TestCase
             $expected,
             Attributes::render($attributes),
             'Should render attributes in the expected order.',
+        );
+    }
+
+    /**
+     * @param mixed[] $attributes
+     */
+    #[DataProviderExternal(AttributesProvider::class, 'booleanValues')]
+    public function testRenderBooleanValues(string $expected, array $attributes): void
+    {
+        self::assertSame(
+            $expected,
+            Attributes::render($attributes),
+            'ARIA needs the text of the boolean; an HTML boolean attribute has no value.',
         );
     }
 
@@ -105,6 +168,44 @@ final class AttributesTest extends TestCase
             $expected,
             Attributes::render($attributes),
             'Should render enum attributes as expected for each data set.',
+        );
+    }
+
+    #[DataProviderExternal(AttributesProvider::class, 'enumeratedBooleans')]
+    public function testRenderEnumeratedBooleans(string $name, string $enabled, string $disabled): void
+    {
+        self::assertSame(
+            " {$name}=\"{$enabled}\"",
+            Attributes::render([$name => static fn(): bool => true]),
+            "Keyword of 'true' must be rendered.",
+        );
+        self::assertSame(
+            " {$name}=\"{$disabled}\"",
+            Attributes::render([$name => false]),
+            "Keyword of 'false' must be rendered.",
+        );
+        self::assertSame(
+            '',
+            Attributes::render([$name => null]),
+            "'null' must omit the attribute.",
+        );
+    }
+
+    /**
+     * @param mixed[] $attributes
+     */
+    #[DataProviderExternal(AttributesProvider::class, 'groupMembers')]
+    public function testRenderGroupMemberAsMergeDoes(string $expected, array $attributes): void
+    {
+        self::assertSame(
+            $expected,
+            Attributes::render($attributes),
+            'Group member must be rendered under its full name.',
+        );
+        self::assertSame(
+            $expected,
+            Attributes::render(Attributes::merge($attributes)),
+            'Merged group member must be rendered as the same attribute.',
         );
     }
 
@@ -162,6 +263,27 @@ final class AttributesTest extends TestCase
         );
     }
 
+    #[DataProviderExternal(AttributesProvider::class, 'hostileClassNames')]
+    public function testRenderKeepsHostileClassNamesInsideTheQuotes(string $class): void
+    {
+        $attributes = ['class' => 'btn'];
+
+        CSSClass::add($attributes, $class);
+
+        $matches = [];
+
+        self::assertSame(
+            1,
+            preg_match('/^ class="([^"<>]*)"$/D', Attributes::render($attributes), $matches),
+            'Class list must be one quoted attribute without tag characters.',
+        );
+        self::assertSame(
+            "btn {$class}",
+            html_entity_decode($matches[1] ?? '', ENT_QUOTES | ENT_HTML5),
+            'Decoded attribute must hold the class names as given.',
+        );
+    }
+
     /**
      * @param mixed[] $attributes
      */
@@ -190,6 +312,26 @@ final class AttributesTest extends TestCase
         );
     }
 
+    public function testRenderMergedEmptyString(): void
+    {
+        $defaults = [
+            'alt' => 'Chair',
+            'class' => 'photo',
+            'title' => 'Aeron',
+        ];
+        $caller = [
+            'alt' => '',
+            'class' => '',
+            'title' => '',
+        ];
+
+        self::assertSame(
+            ' class="photo" alt=""',
+            Attributes::render(Attributes::merge($defaults, $caller)),
+            'Later empty string must remove the title, empty the alternative text and add no class.',
+        );
+    }
+
     /**
      * @param mixed[] $attributes
      */
@@ -214,5 +356,58 @@ final class AttributesTest extends TestCase
             Attributes::render($attributes),
             'Should render attributes as expected for each data set.',
         );
+    }
+
+    /**
+     * @param mixed[] $attributes
+     */
+    #[DataProviderExternal(AttributesProvider::class, 'validNames')]
+    public function testRenderValidNames(string $expected, array $attributes): void
+    {
+        self::assertSame(
+            $expected,
+            Attributes::render($attributes),
+            'Name must reach the output unchanged.',
+        );
+    }
+
+    /**
+     * @param mixed[] $attributes
+     */
+    #[DataProviderExternal(AttributesProvider::class, 'invalidNames')]
+    public function testThrowInvalidArgumentExceptionForInvalidName(array $attributes, string $name): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            Message::INVALID_ATTRIBUTE_NAME->getMessage($name),
+        );
+
+        Attributes::render($attributes);
+    }
+
+    public function testThrowInvalidArgumentExceptionForInvalidNameBesideAttributeInBothForms(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            Message::INVALID_ATTRIBUTE_NAME->getMessage('bad key'),
+        );
+
+        Attributes::render(
+            [
+                'aria' => ['label' => 'first'],
+                'aria-label' => 'second',
+                'bad key' => null,
+            ],
+        );
+    }
+
+    public function testThrowInvalidArgumentExceptionWhenMergedNameIsMissing(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            Message::KEY_MUST_BE_NON_EMPTY_STRING->getMessage(),
+        );
+
+        Attributes::merge(['disabled']);
     }
 }

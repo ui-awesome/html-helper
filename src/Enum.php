@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Helper;
+namespace uiawesome\html\helper;
 
 use BackedEnum;
 use InvalidArgumentException;
 use Stringable;
-use UIAwesome\Html\Helper\Exception\Message;
+use uiawesome\html\helper\exception\Message;
 use UnitEnum;
 
 use function array_map;

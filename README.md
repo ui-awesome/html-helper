@@ -42,7 +42,7 @@
 Install the package with Composer:
 
 ```bash
-composer require ui-awesome/html-helper:^0.8
+composer require ui-awesome/html-helper:^0.9
 ```
 
 The package requires PHP `8.4` or later with the `mbstring` extension and has no other runtime dependencies.
@@ -54,7 +54,14 @@ carries the product as JSON for the cart script, and it is disabled because the 
 the button, and the helpers turn it into ordered, encoded markup.
 
 ```php
-use UIAwesome\Html\Helper\{AttributeBag, Attributes, CSSClass, Encode, Template, Validator};
+use uiawesome\html\helper\{
+    AttributeBag,
+    Attributes,
+    CSSClass,
+    Encode,
+    Template,
+    Validator,
+};
 
 enum Tone: string
 {
@@ -108,19 +115,39 @@ CSSClass::add($button, ['btn-primary', $soldOut ? 'is-sold-out' : null]);
 echo Template::render(
     "<article class=\"card\">\n{title}\n{badge}\n{button}\n</article>",
     [
-        '{title}' => '<h3>' . Encode::content($product['name']) . '</h3>',
-        '{badge}' => '<span' . Attributes::render(['class' => ['badge', Tone::from($product['tone'])]]) . '>'
+        '{title}' => '<h3>'
+            . Encode::content($product['name'])
+            . '</h3>',
+        '{badge}' => '<span'
+            . Attributes::render(['class' => ['badge', Tone::from($product['tone'])]])
+            . '>'
             . ($soldOut ? 'Sold out' : 'In stock') . '</span>',
-        '{button}' => '<button' . Attributes::render($button) . '>Add to cart</button>',
+        '{button}' => '<button'
+            . Attributes::render($button)
+            . '>Add to cart</button>',
     ],
 );
 ```
 
+The output, shown with one attribute on each line:
+
+<!-- prettier-ignore -->
 ```html
 <article class="card">
-<h3>Aeron "Remastered" &lt;script&gt;alert(1)&lt;/script&gt;</h3>
-<span class="badge badge-danger">Sold out</span>
-<button class="btn btn-primary is-sold-out" type="button" disabled data-action="cart#add" data-product='{"id":4211,"name":"Aeron \u0022Remastered\u0022 \u003Cscript\u003Ealert(1)\u003C\/script\u003E","price":1195}' style='--accent: #0d6efd; min-width: 12rem;' aria-label="Add Aeron &quot;Remastered&quot; &lt;script&gt;alert(1)&lt;/script&gt; to the cart" aria-disabled="true">Add to cart</button>
+  <h3>Aeron "Remastered" &lt;script&gt;alert(1)&lt;/script&gt;</h3>
+  <span class="badge badge-danger">Sold out</span>
+  <button
+    class="btn btn-primary is-sold-out"
+    type="button"
+    disabled
+    style='--accent: #0d6efd; min-width: 12rem;'
+    data-action="cart#add"
+    data-product='{"id":4211,"name":"Aeron \u0022Remastered\u0022 \u003Cscript\u003Ealert(1)\u003C\/script\u003E","price":1195}'
+    aria-label="Add Aeron &quot;Remastered&quot; &lt;script&gt;alert(1)&lt;/script&gt; to the cart"
+    aria-disabled="true"
+  >
+    Add to cart
+  </button>
 </article>
 ```
 
@@ -137,7 +164,15 @@ A form field uses the same helpers. Here the e-mail field of a sign-in form is r
 with the submitted value, an error message and the classes of an invalid control.
 
 ```php
-use UIAwesome\Html\Helper\{AttributeBag, Attributes, CSSClass, Encode, Naming, Template, Validator};
+use uiawesome\html\helper\{
+    AttributeBag,
+    Attributes,
+    CSSClass,
+    Encode,
+    Naming,
+    Template,
+    Validator,
+};
 
 enum InputType: string
 {
@@ -152,7 +187,7 @@ Validator::oneOf($type, InputType::cases(), 'type');
 
 $attributes = ['class' => 'form-control'];
 
-// The bag is modified by reference. `null` removes the key instead of rendering an empty attribute.
+// The bag is modified by reference. `null` removes the key.
 AttributeBag::setMany(
     $attributes,
     [
@@ -177,18 +212,32 @@ echo Template::render(
     "{label}\n{input}\n{error}",
     [
         '{label}' => '<label for="signin-email">'
-            . Encode::content('E-mail & login') . '</label>',
+            . Encode::content('E-mail & login')
+            . '</label>',
         '{input}' => '<input'
-            . Attributes::render($attributes) . '>',
+            . Attributes::render($attributes)
+            . '>',
         '{error}' => '<p id="signin-email-error">'
-            . Encode::content('Use a <real> address.') . '</p>',
+            . Encode::content('Use a <real> address.')
+            . '</p>',
     ],
 );
 ```
 
+The output, shown with one attribute on each line:
+
+<!-- prettier-ignore -->
 ```html
 <label for="signin-email">E-mail &amp; login</label>
-<input class="form-control is-invalid" id="signin-email" name="SignIn[email]" type="email" value="ada &quot;the countess&quot; &lt;ada@example.com&gt;" required aria-describedby="signin-email-error">
+<input
+  class="form-control is-invalid"
+  id="signin-email"
+  name="SignIn[email]"
+  type="email"
+  value="ada &quot;the countess&quot; &lt;ada@example.com&gt;"
+  required
+  aria-describedby="signin-email-error"
+>
 <p id="signin-email-error">Use a &lt;real&gt; address.</p>
 ```
 
@@ -200,7 +249,7 @@ for example with [`ui-awesome/html-purifier`](https://github.com/ui-awesome/html
 of an element:
 
 ```php
-$purifier = new \uiawesome\htmlpurifier\Purifier();
+$purifier = new \uiawesome\html\purifier\Purifier();
 echo Template::render(
     '<article>{comment}</article>',
     ['{comment}' => $purifier->purify($comment)],
@@ -235,8 +284,36 @@ Attributes::normalizeAttributes(
 // A value outside the allowed list throws InvalidArgumentException.
 Validator::oneOf('range', InputType::cases(), 'type');
 
-// For a backed enum, passing the enum class gives the same result without building the list of its cases.
-Validator::oneOfEnum('email', InputType::class, 'type');
+// Pass the enum class for HTML keywords: the letter case is ignored, as in HTML, and no list of cases is built.
+Validator::oneOfEnum('EMAIL', InputType::class, 'type');
+
+// Layers of attributes merge in order: classes accumulate, the last value wins and `null` removes an attribute.
+Attributes::merge(
+    [
+        'class' => 'btn',
+        'type' => 'button',
+        'aria-label' => 'Save',
+    ],
+    [
+        'class' => 'btn-primary',
+        'aria' => ['label' => 'Save changes'],
+    ],
+);
+// ['class' => 'btn btn-primary', 'type' => 'button', 'aria-label' => 'Save changes']
+
+// `null`, `false` and an empty string omit an attribute, except where the empty string has a meaning, as in `alt`.
+// `true` renders the name without a value, but ARIA needs the text of a boolean. Every name that HTML allows is
+// accepted, and an invalid one throws InvalidArgumentException.
+echo Attributes::render(
+    [
+        'alt' => '',
+        'title' => '',
+        'data-gallery' => true,
+        'aria-expanded' => false,
+        '@click' => 'open = true',
+    ],
+);
+//  alt="" data-gallery aria-expanded="false" @click="open = true"
 
 // Encoding is not sanitization: a `javascript:` URL is rendered as given. Validate URLs, event handlers and styles
 // for their destination before rendering them.
@@ -247,6 +324,31 @@ echo Attributes::render(['href' => 'javascript:alert(1)']);
 The [usage examples](https://github.com/ui-awesome/html-helper/blob/main/docs/examples.md) cover each helper in turn,
 including `Enum`, `Naming` names and IDs, and the numeric validators.
 
+## Benchmark
+
+[![Tally](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-helper/benchmark.yml?style=for-the-badge&label=Tally&logo=github)](https://github.com/ui-awesome/html-helper/actions/workflows/benchmark.yml)
+[![PHPBench](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-helper/benchmark.yml?style=for-the-badge&label=PHPBench&logo=github)](https://github.com/ui-awesome/html-helper/actions/workflows/benchmark.yml)
+
+Version `0.9.0` against `0.8.0`, on the same inputs. Both ran on one Ryzen 5 5600X with PHP `8.6.0`, OPcache enabled and
+JIT disabled. Time is the PHPBench mode of ten iterations (`--iterations=10`); instructions are counted by Tally under
+Valgrind and do not depend on the load of the machine.
+
+| Workload                                    | `0.8.0` (µs) | `0.9.0` (µs) |   Time | Instructions |
+| ------------------------------------------- | -----------: | -----------: | -----: | -----------: |
+| Page of 1,000 tags, Bootstrap classes       |        2,277 |        2,125 |  -6.7% |        -3.8% |
+| Page of 1,000 tags, Tailwind classes        |        2,747 |        2,570 |  -6.5% |        -4.2% |
+| 200 tags with `class` arrays                |          371 |          329 | -11.3% |       -13.0% |
+| 200 tags with `style` arrays                |          319 |          303 |  -5.1% |        -4.9% |
+| 300 `CSSClass::add()` calls, Tailwind lists |          277 |          277 |  +0.2% |        -1.8% |
+| 150 `AttributeBag` builders                 |          201 |          211 |  +5.0% |        +1.7% |
+| 8 `Encode::content()` calls on long text    |          396 |          396 |  -0.1% |        +0.0% |
+| 450 `Validator::oneOf()` calls              |          177 |          181 |  +1.9% |        +0.0% |
+
+Each row is one batch of calls with the same output in both versions. Of the 45 cases that return the same output, none
+executes more than 2% more instructions than `0.8.0`. See the
+[methodology and results](https://github.com/ui-awesome/html-helper/blob/main/docs/benchmark.md) for all 50 cases, the
+five whose output changed, and what the numbers do not show.
+
 ## Documentation
 
 Practical guides for framework-independent HTML helpers and their development checks.
@@ -254,6 +356,7 @@ Practical guides for framework-independent HTML helpers and their development ch
 - 📚 [Installation guide](https://github.com/ui-awesome/html-helper/blob/main/docs/installation.md)
 - 💡 [Usage examples](https://github.com/ui-awesome/html-helper/blob/main/docs/examples.md)
 - 🧪 [Testing guide](https://github.com/ui-awesome/html-helper/blob/main/docs/testing.md)
+- 📊 [Benchmark](https://github.com/ui-awesome/html-helper/blob/main/docs/benchmark.md)
 - 🔄 [Upgrade guide](UPGRADE.md)
 
 The guides and the [API reference](https://yii2-framework.github.io/docs/extensions/html-helper/reference/) generated
@@ -290,11 +393,6 @@ required.
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ui-awesome/html-helper/badge?style=for-the-badge)](https://scorecard.dev/viewer/?uri=github.com/ui-awesome/html-helper)
 [![Zizmor](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-helper/security.yml?style=for-the-badge&label=Zizmor&logo=github)](https://github.com/ui-awesome/html-helper/actions/workflows/security.yml)
-
-## Benchmarks
-
-[![Tally](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-helper/benchmark.yml?style=for-the-badge&label=Tally&logo=github)](https://github.com/ui-awesome/html-helper/actions/workflows/benchmark.yml)
-[![PHPBench](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-helper/benchmark.yml?style=for-the-badge&label=PHPBench&logo=github)](https://github.com/ui-awesome/html-helper/actions/workflows/benchmark.yml)
 
 ## Built with AI
 

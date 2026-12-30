@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Helper;
+namespace uiawesome\html\helper;
 
 use InvalidArgumentException;
 use Random\RandomException;
-use UIAwesome\Html\Helper\Exception\Message;
+use uiawesome\html\helper\exception\Message;
 
 use function bin2hex;
 use function mb_strtolower;
@@ -126,7 +126,7 @@ final class Naming
      */
     private static function parseProperty(string $property): array
     {
-        if (preg_match('/(^|.*])([\w.+\-_]+)(\[.*|$)/u', $property, $matches) !== 1) {
+        if (preg_match('/^(|.*])([\w.+\-_]+)(\[.*|)$/uD', $property, $matches) !== 1) {
             throw new InvalidArgumentException(
                 Message::CANNOT_PARSE_PROPERTY->getMessage($property),
             );

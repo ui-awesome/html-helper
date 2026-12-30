@@ -2,14 +2,15 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Helper;
+namespace uiawesome\html\helper;
 
 use Closure;
 use InvalidArgumentException;
-use UIAwesome\Html\Helper\Exception\Message;
+use uiawesome\html\helper\exception\Message;
 use UnitEnum;
 
 use function array_key_exists;
+use function is_array;
 use function is_bool;
 use function is_string;
 use function preg_match;
@@ -17,9 +18,24 @@ use function str_starts_with;
 
 /**
  * Provides operations for associative HTML attribute bags.
+ *
+ * A bag holds every attribute under its full name. A group such as `['aria' => ['label' => 'Close']]` is stored as
+ * `aria-label`, so both forms are the same attribute and the last value wins.
  */
 final class AttributeBag
 {
+    /**
+     * Attributes whose array value is a group of attributes, with the prefix of their names.
+     *
+     * @internal Shared with {@see Attributes}.
+     */
+    public const array GROUPS = [
+        'aria' => 'aria-',
+        'data' => 'data-',
+        'ng' => 'ng-',
+        'on' => 'on',
+    ];
+
     /**
      * Returns an attribute value by key.
      *
@@ -111,6 +127,8 @@ final class AttributeBag
     /**
      * Sets a plain attribute key/value pair.
      *
+     * An array for `aria`, `data`, `ng` or `on` sets each attribute of the group and keeps the others.
+     *
      * @param mixed[] $attributes Attribute bag to update in place.
      * @param string|UnitEnum $key Attribute key to normalize.
      * @param mixed $value Attribute value. Use `null` to remove the attribute.
@@ -128,6 +146,14 @@ final class AttributeBag
 
         if ($value === null) {
             unset($attributes[$normalizedKey]);
+
+            return;
+        }
+
+        if (is_array($value) && isset(self::GROUPS[$normalizedKey])) {
+            foreach ($value as $name => $item) {
+                self::set($attributes, self::memberName((string) $name, self::GROUPS[$normalizedKey]), $item);
+            }
 
             return;
         }
@@ -162,6 +188,24 @@ final class AttributeBag
     }
 
     /**
+     * Returns the full name of a member of a group, such as `data-id` for `id` in `data`.
+     *
+     * Adds the prefix of the group, even to a name that starts with it. An event name that already starts with `on` is
+     * kept, and so is an empty name, which is not valid.
+     *
+     * `Attributes::render()` names a member the same way, with its own copy of this rule on its hot path.
+     *
+     * @param string $name Name of the member as written in the group.
+     * @param string $prefix Prefix of the group from {@see GROUPS}.
+     *
+     * @return string Full attribute name.
+     */
+    private static function memberName(string $name, string $prefix): string
+    {
+        return $name === '' || ($prefix === 'on' && str_starts_with($name, 'on')) ? $name : "{$prefix}{$name}";
+    }
+
+    /**
      * Determines whether boolean values must be kept as literal strings.
      *
      * @param string $key Normalized attribute key.
@@ -171,6 +215,6 @@ final class AttributeBag
      */
     private static function shouldStoreBooleanAsString(string $key): bool
     {
-        return preg_match('/^(aria-|data-|data-ng-|ng-|on)/', $key) === 1;
+        return preg_match('/^(aria-|data-|ng-|on)/', $key) === 1;
     }
 }

@@ -37,28 +37,40 @@ composer rector-check
 
 ## Benchmarks (Tally and PHPBench)
 
-Both suites run the same deterministic corpus, defined once in `benchmarks/Support/Corpus.php`. Each of its 50 cases is
-a batch of calls to one public helper, weighted towards attribute rendering: typical tags, tags with one, four and eight
-flat attributes, a tag with many attributes, `class`, `style`, `data` and `aria` arrays, boolean, `null`, enum, escaped
-and multibyte values, SVG paths, and pages of 1,000 tags with Bootstrap and Tailwind class lists. The other cases cover
+Both suites run the same deterministic corpus, defined once under `benchmarks/support`. Each of its 50 cases is a batch
+of calls to one public helper, weighted towards attribute rendering: typical tags, tags with one, four and eight flat
+attributes, a tag with many attributes, `class`, `style`, `data` and `aria` arrays, boolean, `null`, enum, escaped and
+multibyte values, SVG paths, and pages of 1,000 tags with Bootstrap and Tailwind class lists. The other cases cover
 encoding, CSS classes (including Tailwind lists and lists that need whitespace splitting), attribute bags, enum
 normalization, naming, templates and validation. Each case checks once, outside the measured code, that every call
 returns its exact expected output. The benchmarks call only the public helpers, so the benchmarks of a change also run
 on its base commit.
 
-PCRE marks a string that passed the UTF-8 check of a pattern with the `u` modifier, so a call that received the same
-string again would skip the check. `CSSClass::add()`, `Naming::generateInputName()` and `Naming::generateInputId()`
-perform this check, so their cases give every call its own copy of the strings. Tally makes the copy while counting is
-paused; PHPBench times it, which adds the same small cost to every run.
+`Corpus::cases()` is the only table of cases: each row maps a name to its data, its calls and its number of repetitions.
+The data and the calls live in one class for each helper, such as `AttributesCases` or `ValidatorCases`. To add a case,
+write a method that returns its inputs with their expected outputs, and add its row to the table.
 
-Tally (`benchmarks/Tally`, `tally.php`) counts instructions, estimated cycles and memory under Valgrind, so its numbers
+```php
+'attributes-flat-one' => [
+    AttributesCases::flatOne(...),
+    AttributesCases::runRender(...),
+    50,
+],
+```
+
+PCRE marks a string that passed the UTF-8 check of a pattern with the `u` modifier, so a call that received the same
+string again would skip the check. `Naming::generateInputName()` and `Naming::generateInputId()` perform this check, so
+their case gives every call its own copy of the strings. Tally makes the copy while counting is paused; PHPBench times
+it, which adds the same small cost to every run.
+
+Tally (`benchmarks/tally`, `tally.php`) counts instructions, estimated cycles and memory under Valgrind, so its numbers
 do not depend on the load of the machine. It needs Linux on x86_64 or aarch64 with the `posix` extension.
 
 ```bash
 composer tally
 ```
 
-PHPBench (`benchmarks/PHPBench`, `phpbench.json`) measures wall time. Identical code can differ by several percent
+PHPBench (`benchmarks/phpbench`, `phpbench.json`) measures wall time. Identical code can differ by several percent
 between runs, so its comparison only reveals large regressions.
 
 ```bash
@@ -80,8 +92,9 @@ composer phpbench-compare
 ```
 
 Tally compares counts with expected numbers written into the benchmarks. Keep the results of the base commit, write them
-as the expected numbers on the change, and count again; the run fails when a case does more work than the tolerance
-allows (2 % instructions, 5 % cycles but at least 2,000, 5 % memory).
+as the expected numbers on the change, and count again; the run fails when a case does more work than the tolerance of
+`HelperBench` allows: 2 % instructions, 5 % cycles, and 5 % memory but at least 512 bytes. The floor keeps a small fixed
+cost from failing the cases that use a few kibibytes.
 
 ```bash
 composer tally-baseline
@@ -99,12 +112,15 @@ and do not transfer from one machine to another.
 The `benchmark` workflow runs both suites on pushes and pull requests that change code or benchmark configuration,
 through the shared `tally.yml` and `phpbench.yml` workflows of
 [yii2-framework/actions](https://github.com/yii2-framework/actions). Each job measures the base commit, the first
-parent, and then the head commit on the same `ubuntu-24.04` runner with PHP 8.6, both with the benchmarks of the head
+parent, and then the head commit on the same `ubuntu-24.04` runner with PHP `8.6`, both with the benchmarks of the head
 commit. Tally fails the job on a regression; PHPBench publishes its comparison in the job summary and only warns.
+
+A case whose expected output changed fails the output check on the base commit, so the job reports it as new instead of
+comparing it. Such a change is compared by hand, as the [benchmark guide](benchmark.md) does for a release.
 
 ## Coding standards (ECS)
 
-ECS uses PER Coding Style and the PHP 8.4 rules from `php-forge/coding-standard`. StyleCI uses the `.styleci.yml` that
+ECS uses PER Coding Style and the PHP `8.4` rules from `php-forge/coding-standard`. StyleCI uses the `.styleci.yml` that
 the same package distributes.
 
 Check coding standards without modifying files.

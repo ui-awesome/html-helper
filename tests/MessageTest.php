@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Helper\Tests;
+namespace uiawesome\html\helper\tests;
 
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
-use UIAwesome\Html\Helper\Exception\Message;
-use UIAwesome\Html\Helper\Tests\Provider\MessageProvider;
+use uiawesome\html\helper\exception\Message;
+use uiawesome\html\helper\tests\provider\MessageProvider;
 
 /**
  * Unit tests for the {@see Message} enum public surface.

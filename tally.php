@@ -16,7 +16,7 @@ use Tally\Configuration;
  * base commit and the head commit on the same runner, and the local workflow in docs/testing.md does the same.
  */
 return Configuration::create()
-    ->withPaths([__DIR__ . '/benchmarks/Tally'])
+    ->withPaths([__DIR__ . '/benchmarks/tally'])
     ->withIniEntries(
         [
             'memory_limit=512M',

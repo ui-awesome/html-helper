@@ -5,7 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 0.8.1 Under development
+## 0.9.0 Under development
+
+- feat!: add `Attributes::merge()` and harden HTML attributes, classes and naming validation; rename the namespace to `uiawesome\html\helper`.
 
 ## 0.8.0 December 29, 2026
 
