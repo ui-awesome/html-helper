@@ -10,11 +10,13 @@ use uiawesome\html\helper\exception\Message;
 use UnitEnum;
 
 use function array_unique;
+use function explode;
 use function get_debug_type;
 use function implode;
 use function is_array;
 use function is_int;
 use function is_string;
+use function preg_match;
 use function preg_split;
 use function strpbrk;
 
@@ -23,6 +25,13 @@ use function strpbrk;
  */
 final class CSSClass
 {
+    /**
+     * Matches a class list whose names are separated by one space each, with no whitespace around it.
+     *
+     * Most lists are written this way, and {@see normalizeClasses()} splits them on the space, which costs less than a
+     * pattern for a long list such as one of Tailwind.
+     */
+    private const string TIDY_LIST_PATTERN = '/^[^' . self::WHITESPACE . ']++(?: [^' . self::WHITESPACE . ']++)*+$/D';
     /**
      * ASCII whitespace, the only separator of class names in HTML.
      *
@@ -98,7 +107,9 @@ final class CSSClass
         }
 
         if (is_string($classes)) {
-            $names = preg_split('/[' . self::WHITESPACE . ']+/', $classes, -1, PREG_SPLIT_NO_EMPTY);
+            $names = preg_match(self::TIDY_LIST_PATTERN, $classes) === 1
+                ? explode(' ', $classes)
+                : preg_split('/[' . self::WHITESPACE . ']+/', $classes, -1, PREG_SPLIT_NO_EMPTY);
 
             // `false` reports a PCRE failure, which this pattern cannot cause
             return $names === false ? [] : $names;
