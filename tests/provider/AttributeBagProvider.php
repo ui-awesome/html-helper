@@ -551,8 +551,20 @@ final class AttributeBagProvider
             'member named like a group' => [
                 [],
                 'data',
-                ['ng' => ['a' => 1]],
-                ['data-ng' => '{"a":1}'],
+                ['ng' => ['model' => 'email']],
+                ['data-ng-model' => 'email'],
+            ],
+            'member that starts with the prefix' => [
+                [],
+                'data',
+                [
+                    'id' => 1,
+                    'data-id' => 2,
+                ],
+                [
+                    'data-id' => 1,
+                    'data-data-id' => 2,
+                ],
             ],
             'ng' => [
                 [],

@@ -193,6 +193,24 @@ final class AttributesTest extends TestCase
 
     /**
      * @param mixed[] $attributes
+     */
+    #[DataProviderExternal(AttributesProvider::class, 'groupMembers')]
+    public function testRenderGroupMemberAsMergeDoes(string $expected, array $attributes): void
+    {
+        self::assertSame(
+            $expected,
+            Attributes::render($attributes),
+            'Group member must be rendered under its full name.',
+        );
+        self::assertSame(
+            $expected,
+            Attributes::render(Attributes::merge($attributes)),
+            'Merged group member must be rendered as the same attribute.',
+        );
+    }
+
+    /**
+     * @param mixed[] $attributes
      * @param mixed[] $expected
      */
     #[DataProviderExternal(AttributesProvider::class, 'jsonRoundTrip')]

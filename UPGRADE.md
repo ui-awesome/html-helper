@@ -81,6 +81,12 @@ with a space, a control character, a quote, `<`, `>`, `/` or `=`.
 A numeric key in a `data`, `aria`, `data-ng`, `ng` or `on` array is rendered too: `['data' => [5 => 'x']]` gives
 `data-5="x"`.
 
+A member of such an array always gets the prefix of its group, in `Attributes::render()`, `Attributes::merge()` and
+`AttributeBag`: `['data' => ['data-id' => 1]]` gives `data-data-id="1"`. Only an event name that already starts with
+`on` is kept. A member that is named like a group and holds an array is that group: `['data' => ['ng' => ['model' =>
+'email']]]` gives `data-ng-model="email"`, as `['data-ng' => ['model' => 'email']]` does. Before, direct rendering
+wrote it as one JSON value.
+
 ### Class names
 
 `CSSClass::add()` keeps every character except ASCII whitespace, which separates names. Nothing is dropped any more:

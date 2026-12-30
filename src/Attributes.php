@@ -9,10 +9,8 @@ use InvalidArgumentException;
 use Stringable;
 use uiawesome\html\helper\exception\Message;
 
-use function array_flip;
 use function array_intersect_key;
 use function array_key_exists;
-use function array_key_first;
 use function array_map;
 use function array_replace;
 use function count;
@@ -264,7 +262,7 @@ final class Attributes
     public static function normalizeAttributes(array $attributes, bool $encode = true): array
     {
         $normalized = [];
-        $last = null;
+        $both = [];
 
         foreach (self::sortAttributes($attributes) as $key => $values) {
             $name = self::checkName($key);
@@ -277,17 +275,9 @@ final class Attributes
             if (is_array($processed)) {
                 foreach ($processed as $expandedName => $value) {
                     if (array_key_exists($expandedName, $attributes) && $expandedName !== $key) {
-                        // the attribute is also there under its full name: the one written last wins, as in a bag
-                        $both = array_intersect_key($attributes, array_flip([$key, $expandedName]));
-
-                        if (array_key_first($both) === $key) {
-                            continue;
-                        }
-
-                        $last = [...$last ?? [], $expandedName => $value];
-                    }
-
-                    if ($value !== '') {
+                        // the attribute is also there under its full name: decided below, once all are read
+                        $both[$expandedName] = [$key, $value];
+                    } elseif ($value !== '') {
                         $normalized[$expandedName] = $value;
                     }
                 }
@@ -296,14 +286,20 @@ final class Attributes
             }
         }
 
-        if ($last !== null) {
-            // a full name can be read after the group that was written last
-            foreach ($last as $expandedName => $value) {
-                if ($value === '') {
-                    unset($normalized[$expandedName]);
-                } else {
-                    $normalized[$expandedName] = $value;
+        if ($both !== []) {
+            $groups = [];
+
+            // the form written last wins, as in a bag: a group replaces a full name that was written before it
+            foreach ($attributes as $key => $values) {
+                if (is_string($key) && isset($both[$key]) && isset($groups[$both[$key][0]]) === false) {
+                    if ($both[$key][1] === '') {
+                        unset($normalized[$key]);
+                    } else {
+                        $normalized[$key] = $both[$key][1];
+                    }
                 }
+
+                $groups[$key] = $key;
             }
         }
 
@@ -392,14 +388,25 @@ final class Attributes
         foreach ($values as $key => $value) {
             $name = (string) $key;
 
-            // an empty name is not valid, and an event name can already have its prefix
+            // named as `AttributeBag::memberName()` does, inline because this runs for every member
             if ($name !== '' && ($prefix !== 'on' || str_starts_with($name, 'on') === false)) {
                 $name = "{$prefix}{$name}";
             }
 
             $name = self::checkName($name);
 
-            $result[$name] = $value === null ? '' : self::normalizeEntry($value, $encode);
+            if (is_string($value)) {
+                // most members are text
+                $result[$name] = $encode ? Encode::value($value) : $value;
+            } elseif (is_array($value) && isset(AttributeBag::GROUPS[$name])) {
+                // a member named like a group, such as `ng` in `data`, is that group
+                $result = [
+                    ...$result,
+                    ...self::expandGroup($value, AttributeBag::GROUPS[$name], $encode),
+                ];
+            } else {
+                $result[$name] = $value === null ? '' : self::normalizeEntry($value, $encode);
+            }
         }
 
         return $result;

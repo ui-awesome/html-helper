@@ -13,7 +13,6 @@ use function array_key_exists;
 use function is_array;
 use function is_bool;
 use function is_string;
-use function json_encode;
 use function preg_match;
 use function str_starts_with;
 
@@ -37,11 +36,6 @@ final class AttributeBag
         'ng' => 'ng-',
         'on' => 'on',
     ];
-    /**
-     * JSON flags for an array stored as text: readable Unicode, and an exception instead of `false`.
-     */
-    private const int JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
-
     /**
      * Returns an attribute value by key.
      *
@@ -158,14 +152,8 @@ final class AttributeBag
 
         if (is_array($value) && isset(self::GROUPS[$normalizedKey])) {
             foreach ($value as $name => $item) {
-                $name = self::normalizeKey((string) $name, self::GROUPS[$normalizedKey]);
-
-                // a member named like a group, such as `ng` in `data`, is one JSON value and not a group in a group
-                self::set(
-                    $attributes,
-                    $name,
-                    is_array($item) && isset(self::GROUPS[$name]) ? json_encode($item, self::JSON_FLAGS) : $item,
-                );
+                // an empty name is not valid; a member named like a group, such as `ng` in `data`, is that group
+                self::set($attributes, self::memberName((string) $name, self::GROUPS[$normalizedKey]), $item);
             }
 
             return;
@@ -198,6 +186,24 @@ final class AttributeBag
 
             self::set($attributes, $key, $value, $prefix);
         }
+    }
+
+    /**
+     * Returns the full name of a member of a group, such as `data-id` for `id` in `data`.
+     *
+     * Adds the prefix of the group, even to a name that starts with it. An event name that already starts with `on` is
+     * kept, and so is an empty name, which is not valid.
+     *
+     * `Attributes::render()` names a member the same way, with its own copy of this rule on its hot path.
+     *
+     * @param string $name Name of the member as written in the group.
+     * @param string $prefix Prefix of the group from {@see GROUPS}.
+     *
+     * @return string Full attribute name.
+     */
+    private static function memberName(string $name, string $prefix): string
+    {
+        return $name === '' || ($prefix === 'on' && str_starts_with($name, 'on')) ? $name : "{$prefix}{$name}";
     }
 
     /**

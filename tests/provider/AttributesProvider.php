@@ -244,7 +244,7 @@ final class AttributesProvider
                 ],
             ],
             'group last' => [
-                ' id="x" data-role="second" data-size="1"',
+                ' id="x" data-size="1" data-role="second"',
                 [
                     'data-role' => 'first',
                     'data' => [
@@ -521,6 +521,50 @@ final class AttributesProvider
                 'writingsuggestions',
                 'true',
                 'false',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, array{string, mixed[]}>
+     */
+    public static function groupMembers(): array
+    {
+        return [
+            'event with and without its prefix' => [
+                ' onclick="first()" onfocus="second()"',
+                [
+                    'on' => [
+                        'onclick' => 'first()',
+                        'focus' => 'second()',
+                    ],
+                ],
+            ],
+            'member named like a group' => [
+                ' data-id="1" data-ng-model="email"',
+                [
+                    'data' => [
+                        'id' => 1,
+                        'ng' => ['model' => 'email'],
+                    ],
+                ],
+            ],
+            'member named like a group from a closure' => [
+                ' data-ng-model="email"',
+                ['data' => ['ng' => static fn(): array => ['model' => static fn(): string => 'email']]],
+            ],
+            'member that starts with the prefix' => [
+                ' data-id="1" data-data-id="2"',
+                [
+                    'data' => [
+                        'id' => 1,
+                        'data-id' => 2,
+                    ],
+                ],
+            ],
+            'member with a JSON value' => [
+                " data-payload='{\"v\":\"ok\"}'",
+                ['data' => ['payload' => ['v' => static fn(): string => 'ok']]],
             ],
         ];
     }
