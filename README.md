@@ -329,23 +329,23 @@ including `Enum`, `Naming` names and IDs, and the numeric validators.
 [![Tally](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-helper/benchmark.yml?style=for-the-badge&label=Tally&logo=github)](https://github.com/ui-awesome/html-helper/actions/workflows/benchmark.yml)
 [![PHPBench](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-helper/benchmark.yml?style=for-the-badge&label=PHPBench&logo=github)](https://github.com/ui-awesome/html-helper/actions/workflows/benchmark.yml)
 
-Version 0.9.0 against 0.8.0, on the same inputs. Both ran on one Ryzen 5 5600X with PHP 8.6.0, OPcache enabled and JIT
-disabled. Time is the PHPBench mode of ten iterations; instructions are counted by Tally under Valgrind and do not
+Version `0.9.0` against `0.8.0`, on the same inputs. Both ran on one Ryzen 5 5600X with PHP `8.6.0`, OPcache enabled and
+JIT disabled. Time is the PHPBench mode of ten iterations; instructions are counted by Tally under Valgrind and do not
 depend on the load of the machine.
 
-| Workload                                    | 0.8.0 (µs) | 0.9.0 (µs) |   Time | Instructions |
-| ------------------------------------------- | ---------: | ---------: | -----: | -----------: |
-| Page of 1,000 tags, Bootstrap classes       |      2,277 |      2,160 | -5.1 % |       -3.2 % |
-| Page of 1,000 tags, Tailwind classes        |      2,747 |      2,618 | -4.7 % |       -3.7 % |
-| 200 tags with `class` arrays                |        371 |        337 | -9.0 % |      -12.4 % |
-| 200 tags with `style` arrays                |        319 |        305 | -4.4 % |       -4.4 % |
-| 300 `CSSClass::add()` calls, Tailwind lists |        277 |        275 | -0.7 % |       -1.8 % |
-| 150 `AttributeBag` builders                 |        201 |        206 | +2.5 % |       +1.7 % |
-| 8 `Encode::content()` calls on long text    |        396 |        395 | -0.2 % |       +0.0 % |
-| 450 `Validator::oneOf()` calls              |        177 |        180 | +1.7 % |       +0.0 % |
+| Workload                                    | `0.8.0` (µs) | `0.9.0` (µs) |   Time | Instructions |
+| ------------------------------------------- | -----------: | -----------: | -----: | -----------: |
+| Page of 1,000 tags, Bootstrap classes       |        2,277 |        2,125 |  -6.7% |        -3.8% |
+| Page of 1,000 tags, Tailwind classes        |        2,747 |        2,570 |  -6.5% |        -4.3% |
+| 200 tags with `class` arrays                |          371 |          329 | -11.3% |       -13.0% |
+| 200 tags with `style` arrays                |          319 |          303 |  -5.1% |        -4.9% |
+| 300 `CSSClass::add()` calls, Tailwind lists |          277 |          277 |  +0.2% |        -1.8% |
+| 150 `AttributeBag` builders                 |          201 |          211 |  +5.0% |        +1.7% |
+| 8 `Encode::content()` calls on long text    |          396 |          396 |  -0.1% |        +0.0% |
+| 450 `Validator::oneOf()` calls              |          177 |          181 |  +1.9% |        +0.0% |
 
 Each row is one batch of calls with the same output in both versions. Of the 45 cases that return the same output, none
-executes more than 2 % more instructions than 0.8.0. See the
+executes more than 2% more instructions than `0.8.0`. See the
 [methodology and results](https://github.com/ui-awesome/html-helper/blob/main/docs/benchmark.md) for all 50 cases, the
 five whose output changed, and what the numbers do not show.
 

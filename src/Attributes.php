@@ -444,23 +444,18 @@ final class Attributes
             return true;
         }
 
-        if (is_string($values)) {
-            return $encode ? Encode::value($values) : $values;
-        }
-
-        $flags = $encode ? self::JSON_FLAGS : self::JSON_FLAGS_RAW;
-
         if (is_array($values)) {
             return match (true) {
                 $name === 'class' => self::normalizeClassValue($values, $encode),
                 $name === 'style' => self::normalizeStyleValue($values, $encode),
                 isset(AttributeBag::GROUPS[$name])
                     => self::expandGroup($values, AttributeBag::GROUPS[$name], $encode),
-                default => json_encode($values, $flags),
+                default => json_encode($values, $encode ? self::JSON_FLAGS : self::JSON_FLAGS_RAW),
             };
         }
 
-        return json_encode($values, $flags);
+        // text and numbers are written as in a group, so both forms of an attribute give the same result
+        return self::normalizeEntry($values, $encode);
     }
 
     /**

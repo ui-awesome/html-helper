@@ -538,6 +538,22 @@ final class AttributesProvider
                     ],
                 ],
             ],
+            'float under its full name' => [
+                ' data-ratio="0.3" data-limit="INF"',
+                [
+                    'data-ratio' => 0.1 + 0.2,
+                    'data-limit' => INF,
+                ],
+            ],
+            'float in a group' => [
+                ' data-ratio="0.3" data-limit="INF"',
+                [
+                    'data' => [
+                        'ratio' => static fn(): float => 0.1 + 0.2,
+                        'limit' => INF,
+                    ],
+                ],
+            ],
             'member named like a group' => [
                 " data-id=\"1\" data-ng='{\"model\":\"email\"}'",
                 [

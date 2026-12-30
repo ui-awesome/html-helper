@@ -112,12 +112,12 @@ and do not transfer from one machine to another.
 The `benchmark` workflow runs both suites on pushes and pull requests that change code or benchmark configuration,
 through the shared `tally.yml` and `phpbench.yml` workflows of
 [yii2-framework/actions](https://github.com/yii2-framework/actions). Each job measures the base commit, the first
-parent, and then the head commit on the same `ubuntu-24.04` runner with PHP 8.6, both with the benchmarks of the head
+parent, and then the head commit on the same `ubuntu-24.04` runner with PHP `8.6`, both with the benchmarks of the head
 commit. Tally fails the job on a regression; PHPBench publishes its comparison in the job summary and only warns.
 
 ## Coding standards (ECS)
 
-ECS uses PER Coding Style and the PHP 8.4 rules from `php-forge/coding-standard`. StyleCI uses the `.styleci.yml` that
+ECS uses PER Coding Style and the PHP `8.4` rules from `php-forge/coding-standard`. StyleCI uses the `.styleci.yml` that
 the same package distributes.
 
 Check coding standards without modifying files.
