@@ -36,6 +36,7 @@ final class AttributeBag
         'ng' => 'ng-',
         'on' => 'on',
     ];
+
     /**
      * Returns an attribute value by key.
      *
