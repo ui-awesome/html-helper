@@ -233,6 +233,16 @@ final class AttributesProvider
                     'aria-label' => 'second',
                 ],
             ],
+            'group first with a member after the replaced one' => [
+                ' aria-hidden="true" aria-label="second"',
+                [
+                    'aria' => [
+                        'label' => 'first',
+                        'hidden' => 'true',
+                    ],
+                    'aria-label' => 'second',
+                ],
+            ],
             'group last' => [
                 ' id="x" data-role="second" data-size="1"',
                 [
