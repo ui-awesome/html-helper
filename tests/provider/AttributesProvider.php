@@ -45,10 +45,9 @@ final class AttributesProvider
                 . ' form="form" action="action" method="method" selected="selected" checked="checked"'
                 . ' readonly="readonly" disabled="disabled" multiple="multiple" size="size" maxlength="maxlength"'
                 . ' width="width" height="height" rows="rows" cols="cols" rel="rel" as="as" media="media" data="data"'
-                . ' style=\'style\' aria="aria" on="on" data-ng="data-ng" ng="ng"',
+                . ' style=\'style\' aria="aria" on="on" ng="ng"',
                 [
                     'ng' => 'ng',
-                    'data-ng' => 'data-ng',
                     'on' => 'on',
                     'aria' => 'aria',
                     'style' => 'style',
@@ -319,7 +318,6 @@ final class AttributesProvider
                     'aria' => [],
                     'class' => [],
                     'data' => [],
-                    'data-ng' => [],
                     'ng' => [],
                     'on' => [],
                     'style' => [],
@@ -541,17 +539,13 @@ final class AttributesProvider
                 ],
             ],
             'member named like a group' => [
-                ' data-id="1" data-ng-model="email"',
+                " data-id=\"1\" data-ng='{\"model\":\"email\"}'",
                 [
                     'data' => [
                         'id' => 1,
                         'ng' => ['model' => 'email'],
                     ],
                 ],
-            ],
-            'member named like a group from a closure' => [
-                ' data-ng-model="email"',
-                ['data' => ['ng' => static fn(): array => ['model' => static fn(): string => 'email']]],
             ],
             'member that starts with the prefix' => [
                 ' data-id="1" data-data-id="2"',
@@ -661,7 +655,7 @@ final class AttributesProvider
             '',
         ];
 
-        foreach (['aria', 'data', 'data-ng', 'ng', 'on'] as $group) {
+        foreach (['aria', 'data', 'ng', 'on'] as $group) {
             yield "empty name in the {$group} group" => [
                 [$group => ['' => 'value']],
                 '',
@@ -1296,7 +1290,7 @@ final class AttributesProvider
                 ],
             ],
             'src and data-ng' => [
-                ' src="xyz" data-ng-a="1" data-ng-b="c"',
+                " src=\"xyz\" data-ng='{\"a\":1,\"b\":\"c\"}'",
                 [
                     'src' => 'xyz',
                     'data-ng' => [

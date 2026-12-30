@@ -32,7 +32,6 @@ final class AttributeBag
     public const array GROUPS = [
         'aria' => 'aria-',
         'data' => 'data-',
-        'data-ng' => 'data-ng-',
         'ng' => 'ng-',
         'on' => 'on',
     ];
@@ -128,7 +127,7 @@ final class AttributeBag
     /**
      * Sets a plain attribute key/value pair.
      *
-     * An array for `aria`, `data`, `data-ng`, `ng` or `on` sets each attribute of the group and keeps the others.
+     * An array for `aria`, `data`, `ng` or `on` sets each attribute of the group and keeps the others.
      *
      * @param mixed[] $attributes Attribute bag to update in place.
      * @param string|UnitEnum $key Attribute key to normalize.
@@ -153,7 +152,6 @@ final class AttributeBag
 
         if (is_array($value) && isset(self::GROUPS[$normalizedKey])) {
             foreach ($value as $name => $item) {
-                // an empty name is not valid; a member named like a group, such as `ng` in `data`, is that group
                 self::set($attributes, self::memberName((string) $name, self::GROUPS[$normalizedKey]), $item);
             }
 
@@ -217,6 +215,6 @@ final class AttributeBag
      */
     private static function shouldStoreBooleanAsString(string $key): bool
     {
-        return preg_match('/^(aria-|data-|data-ng-|ng-|on)/', $key) === 1;
+        return preg_match('/^(aria-|data-|ng-|on)/', $key) === 1;
     }
 }

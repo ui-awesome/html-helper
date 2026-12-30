@@ -81,9 +81,9 @@ echo '<button'
 ```
 
 An `aria-*` attribute gets the text `true` or `false`, because ARIA states have no form without a value. So does a
-boolean inside an `aria`, `data`, `data-ng`, `ng` or `on` array, and one that an `AttributeBag` or `Attributes::merge()`
-stores for those attributes: `['data' => ['menu' => true]]` renders `data-menu="true"`, which the CSS selector
-`[data-menu]` matches too.
+boolean inside an `aria`, `data`, `ng` or `on` array, and one that an `AttributeBag` or `Attributes::merge()` stores for
+those attributes: `['data' => ['menu' => true]]` renders `data-menu="true"`, which the CSS selector `[data-menu]`
+matches too.
 
 Some HTML attributes look like boolean ones and are not: they are enumerated attributes with a keyword for each state,
 so a boolean renders its keyword.
@@ -143,8 +143,8 @@ echo '<button' . Attributes::render(Attributes::merge($defaults, $caller)) . '>'
 ```
 
 `['aria' => ['label' => '...']]` and `aria-label` are the same attribute, so the last one wins whatever its form. The
-same holds for `data`, `data-ng`, `ng` and `on`, in an `AttributeBag` and in one array that has both forms. The merged
-array and the bag hold the full names.
+same holds for `data`, `ng` and `on`, in an `AttributeBag` and in one array that has both forms. The merged array and
+the bag hold the full names.
 
 ### Use attribute names of frontend frameworks
 

@@ -819,7 +819,7 @@ final class AttributesCases
     }
 
     /**
-     * Pairs of `data`, `aria`, `on`, `data-ng` and `ng` arrays, which expand into prefixed attributes and JSON values.
+     * Pairs of `data`, `aria`, `on` and `ng` arrays, which expand into prefixed attributes and JSON values.
      *
      * @return list<array{mixed, mixed}>
      */
@@ -873,7 +873,7 @@ final class AttributesCases
             ],
             [
                 [
-                    'data-ng' => ['bind' => 'title'],
+                    'data' => ['ng-bind' => 'title'],
                     'ng' => [
                         'if' => 'visible',
                         'class' => ['a' => true],

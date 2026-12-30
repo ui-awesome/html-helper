@@ -50,7 +50,7 @@ an `AttributeBag` and in the result of `Attributes::merge()`.
 ### Groups of attributes
 
 `['aria' => ['label' => 'Close']]` and `aria-label` are one attribute, and the last value wins. Before, the full name
-always won. `AttributeBag` stores the full names, also for `data`, `data-ng`, `ng` and `on`:
+always won. `AttributeBag` stores the full names, also for `data`, `ng` and `on`:
 
 ```php
 $attributes = [];
@@ -78,14 +78,14 @@ Every name that the HTML syntax allows is rendered, such as `@click`, `:class`, 
 also when its value is `null`: an empty name, a list entry without a name, a prefix alone such as `data-`, and a name
 with a space, a control character, a quote, `<`, `>`, `/` or `=`.
 
-A numeric key in a `data`, `aria`, `data-ng`, `ng` or `on` array is rendered too: `['data' => [5 => 'x']]` gives
-`data-5="x"`.
+A numeric key in a `data`, `aria`, `ng` or `on` array is rendered too: `['data' => [5 => 'x']]` gives `data-5="x"`.
 
 A member of such an array always gets the prefix of its group, in `Attributes::render()`, `Attributes::merge()` and
 `AttributeBag`: `['data' => ['data-id' => 1]]` gives `data-data-id="1"`. Only an event name that already starts with
-`on` is kept. A member that is named like a group and holds an array is that group:
-`['data' => ['ng' => ['model' => 'email']]]` gives `data-ng-model="email"`, as `['data-ng' => ['model' => 'email']]`
-does. Before, direct rendering wrote it as one JSON value.
+`on` is kept.
+
+`data-ng` is no longer a group: an array under it is one JSON value, as under any other attribute. Write its attributes
+in the `data` group, `['data' => ['ng-model' => 'email']]`, or under their full names. The `ng` group stays.
 
 ### Class names
 

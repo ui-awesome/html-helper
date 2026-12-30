@@ -160,8 +160,7 @@ final class Attributes
         'style' => 32,
         'aria' => 33,
         'on' => 34,
-        'data-ng' => 35,
-        'ng' => 36,
+        'ng' => 35,
     ];
     /**
      * Double quote character for attribute rendering.
@@ -245,7 +244,7 @@ final class Attributes
      * `xml:lang` keep the empty string, which has a meaning there.
      *
      * `false` omits an attribute and `true` renders it without a value, except in `aria-*` attributes and in `aria`,
-     * `data`, `data-ng`, `ng` and `on` arrays, where a boolean becomes the text `true` or `false`, and in the
+     * `data`, `ng` and `on` arrays, where a boolean becomes the text `true` or `false`, and in the
      * enumerated attributes `autocomplete` and `autocorrect` (`on` or `off`), `contenteditable`, `draggable`,
      * `spellcheck` and `writingsuggestions` (`true` or `false`) and `translate` (`yes` or `no`).
      *
@@ -398,12 +397,6 @@ final class Attributes
             if (is_string($value)) {
                 // most members are text
                 $result[$name] = $encode ? Encode::value($value) : $value;
-            } elseif (is_array($value) && isset(AttributeBag::GROUPS[$name])) {
-                // a member named like a group, such as `ng` in `data`, is that group
-                $result = [
-                    ...$result,
-                    ...self::expandGroup($value, AttributeBag::GROUPS[$name], $encode),
-                ];
             } else {
                 $result[$name] = $value === null ? '' : self::normalizeEntry($value, $encode);
             }

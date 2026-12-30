@@ -67,12 +67,12 @@ only when the required page is unknown; do not load a complete API catalogue for
 - `Attributes::merge()` joins attribute arrays: classes accumulate, the last value of any other attribute wins in
   whatever form it has, and `null` removes it. An empty string that wins is omitted when it renders, by the rule above.
   Use it instead of spreading arrays, which replaces the classes.
-- A boolean in an `aria-*` attribute, or inside an `aria`, `data`, `data-ng`, `ng` or `on` array, is rendered as the
-  text `true` or `false`, and so is one of those attributes in an `AttributeBag` or a merged array. Only
-  `Attributes::render()` of `['data-active' => true]` under its full name gives a bare `data-active`. The enumerated
-  attributes `autocomplete`, `autocorrect`, `contenteditable`, `draggable`, `spellcheck`, `translate` and
-  `writingsuggestions` render the keyword of a boolean, such as `draggable="true"`. Inspect `normalizeKey()` separately
-  from mutators: accepting a `Stringable` key there does not mean every method's key parameter accepts it.
+- A boolean in an `aria-*` attribute, or inside an `aria`, `data`, `ng` or `on` array, is rendered as the text `true` or
+  `false`, and so is one of those attributes in an `AttributeBag` or a merged array. Only `Attributes::render()` of
+  `['data-active' => true]` under its full name gives a bare `data-active`. The enumerated attributes `autocomplete`,
+  `autocorrect`, `contenteditable`, `draggable`, `spellcheck`, `translate` and `writingsuggestions` render the keyword
+  of a boolean, such as `draggable="true"`. Inspect `normalizeKey()` separately from mutators: accepting a `Stringable`
+  key there does not mean every method's key parameter accepts it.
 - `CSSClass::add()` merges or replaces classes in the attribute bag. A string is a list of names; an enum and each array
   item is one name, and it throws `InvalidArgumentException` if it contains whitespace. Every other character is kept
   unencoded, so render the bag with `Attributes::render()`. To build a class name from a variant, call

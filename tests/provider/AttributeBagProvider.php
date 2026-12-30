@@ -542,17 +542,11 @@ final class AttributeBagProvider
                     'data-payload' => ['a' => 1],
                 ],
             ],
-            'data-ng' => [
-                [],
-                'data-ng',
-                ['model' => 'email'],
-                ['data-ng-model' => 'email'],
-            ],
             'member named like a group' => [
                 [],
                 'data',
                 ['ng' => ['model' => 'email']],
-                ['data-ng-model' => 'email'],
+                ['data-ng' => ['model' => 'email']],
             ],
             'member that starts with the prefix' => [
                 [],
