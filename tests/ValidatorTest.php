@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Helper\Tests;
+namespace uiawesome\html\helper\tests;
 
 use BackedEnum;
 use Closure;
@@ -12,10 +12,10 @@ use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Stringable;
-use UIAwesome\Html\Helper\Exception\Message;
-use UIAwesome\Html\Helper\Tests\Provider\ValidatorProvider;
-use UIAwesome\Html\Helper\Tests\Support\Key;
-use UIAwesome\Html\Helper\Validator;
+use uiawesome\html\helper\exception\Message;
+use uiawesome\html\helper\tests\provider\ValidatorProvider;
+use uiawesome\html\helper\tests\support\Key;
+use uiawesome\html\helper\Validator;
 use UnitEnum;
 
 /**
@@ -130,6 +130,22 @@ final class ValidatorTest extends TestCase
     /**
      * @param class-string<BackedEnum> $enum
      */
+    #[DataProviderExternal(ValidatorProvider::class, 'oneOfEnumLetterCase')]
+    public function testOneOfEnumIgnoresAsciiCaseOfLowercaseKeywords(
+        string|Stringable $value,
+        string $enum,
+        bool $valid,
+    ): void {
+        self::assertSame(
+            $valid,
+            self::rejection(static fn() => Validator::oneOfEnum($value, $enum, 'attribute')) === null,
+            'Only a keyword declared in lowercase may match another letter case.',
+        );
+    }
+
+    /**
+     * @param class-string<BackedEnum> $enum
+     */
     #[DataProviderExternal(ValidatorProvider::class, 'oneOfEnum')]
     public function testOneOfEnumMatchesOneOfWithEnumCases(
         string|UnitEnum $attribute,
@@ -177,7 +193,9 @@ final class ValidatorTest extends TestCase
     ): void {
         if ($exception) {
             $this->expectException(InvalidArgumentException::class);
-            $this->expectExceptionMessage($exceptionMessage);
+            $this->expectExceptionMessage(
+                $exceptionMessage,
+            );
         } else {
             $this->expectNotToPerformAssertions();
         }

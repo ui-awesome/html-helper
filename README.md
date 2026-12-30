@@ -42,7 +42,7 @@
 Install the package with Composer:
 
 ```bash
-composer require ui-awesome/html-helper:^0.8
+composer require ui-awesome/html-helper:^0.9
 ```
 
 The package requires PHP `8.4` or later with the `mbstring` extension and has no other runtime dependencies.
@@ -54,7 +54,14 @@ carries the product as JSON for the cart script, and it is disabled because the 
 the button, and the helpers turn it into ordered, encoded markup.
 
 ```php
-use UIAwesome\Html\Helper\{AttributeBag, Attributes, CSSClass, Encode, Template, Validator};
+use uiawesome\html\helper\{
+    AttributeBag,
+    Attributes,
+    CSSClass,
+    Encode,
+    Template,
+    Validator,
+};
 
 enum Tone: string
 {
@@ -108,19 +115,36 @@ CSSClass::add($button, ['btn-primary', $soldOut ? 'is-sold-out' : null]);
 echo Template::render(
     "<article class=\"card\">\n{title}\n{badge}\n{button}\n</article>",
     [
-        '{title}' => '<h3>' . Encode::content($product['name']) . '</h3>',
-        '{badge}' => '<span' . Attributes::render(['class' => ['badge', Tone::from($product['tone'])]]) . '>'
+        '{title}' => '<h3>'
+            . Encode::content($product['name'])
+            . '</h3>',
+        '{badge}' => '<span'
+            . Attributes::render(['class' => ['badge', Tone::from($product['tone'])]])
+            . '>'
             . ($soldOut ? 'Sold out' : 'In stock') . '</span>',
-        '{button}' => '<button' . Attributes::render($button) . '>Add to cart</button>',
+        '{button}' => '<button'
+            . Attributes::render($button)
+            . '>Add to cart</button>',
     ],
 );
 ```
 
 ```html
 <article class="card">
-<h3>Aeron "Remastered" &lt;script&gt;alert(1)&lt;/script&gt;</h3>
-<span class="badge badge-danger">Sold out</span>
-<button class="btn btn-primary is-sold-out" type="button" disabled data-action="cart#add" data-product='{"id":4211,"name":"Aeron \u0022Remastered\u0022 \u003Cscript\u003Ealert(1)\u003C\/script\u003E","price":1195}' style='--accent: #0d6efd; min-width: 12rem;' aria-label="Add Aeron &quot;Remastered&quot; &lt;script&gt;alert(1)&lt;/script&gt; to the cart" aria-disabled="true">Add to cart</button>
+  <h3>Aeron "Remastered" &lt;script&gt;alert(1)&lt;/script&gt;</h3>
+  <span class="badge badge-danger">Sold out</span>
+  <button
+    class="btn btn-primary is-sold-out"
+    type="button"
+    disabled
+    style="--accent: #0d6efd; min-width: 12rem;"
+    data-action="cart#add"
+    data-product='{"id":4211,"name":"Aeron \u0022Remastered\u0022 \u003Cscript\u003Ealert(1)\u003C\/script\u003E","price":1195}'
+    aria-label='Add Aeron "Remastered" &lt;script&gt;alert(1)&lt;/script&gt; to the cart'
+    aria-disabled="true"
+  >
+    Add to cart
+  </button>
 </article>
 ```
 
@@ -137,7 +161,15 @@ A form field uses the same helpers. Here the e-mail field of a sign-in form is r
 with the submitted value, an error message and the classes of an invalid control.
 
 ```php
-use UIAwesome\Html\Helper\{AttributeBag, Attributes, CSSClass, Encode, Naming, Template, Validator};
+use uiawesome\html\helper\{
+    AttributeBag,
+    Attributes,
+    CSSClass,
+    Encode,
+    Naming,
+    Template,
+    Validator,
+};
 
 enum InputType: string
 {
@@ -152,7 +184,7 @@ Validator::oneOf($type, InputType::cases(), 'type');
 
 $attributes = ['class' => 'form-control'];
 
-// The bag is modified by reference. `null` removes the key instead of rendering an empty attribute.
+// The bag is modified by reference. `null` removes the key.
 AttributeBag::setMany(
     $attributes,
     [
@@ -177,18 +209,29 @@ echo Template::render(
     "{label}\n{input}\n{error}",
     [
         '{label}' => '<label for="signin-email">'
-            . Encode::content('E-mail & login') . '</label>',
+            . Encode::content('E-mail & login')
+            . '</label>',
         '{input}' => '<input'
-            . Attributes::render($attributes) . '>',
+            . Attributes::render($attributes)
+            . '>',
         '{error}' => '<p id="signin-email-error">'
-            . Encode::content('Use a <real> address.') . '</p>',
+            . Encode::content('Use a <real> address.')
+            . '</p>',
     ],
 );
 ```
 
 ```html
 <label for="signin-email">E-mail &amp; login</label>
-<input class="form-control is-invalid" id="signin-email" name="SignIn[email]" type="email" value="ada &quot;the countess&quot; &lt;ada@example.com&gt;" required aria-describedby="signin-email-error">
+<input
+  class="form-control is-invalid"
+  id="signin-email"
+  name="SignIn[email]"
+  type="email"
+  value='ada "the countess" &lt;ada@example.com&gt;'
+  required
+  aria-describedby="signin-email-error"
+/>
 <p id="signin-email-error">Use a &lt;real&gt; address.</p>
 ```
 
@@ -200,7 +243,7 @@ for example with [`ui-awesome/html-purifier`](https://github.com/ui-awesome/html
 of an element:
 
 ```php
-$purifier = new \uiawesome\htmlpurifier\Purifier();
+$purifier = new \uiawesome\html\purifier\Purifier();
 echo Template::render(
     '<article>{comment}</article>',
     ['{comment}' => $purifier->purify($comment)],
@@ -235,8 +278,36 @@ Attributes::normalizeAttributes(
 // A value outside the allowed list throws InvalidArgumentException.
 Validator::oneOf('range', InputType::cases(), 'type');
 
-// For a backed enum, passing the enum class gives the same result without building the list of its cases.
-Validator::oneOfEnum('email', InputType::class, 'type');
+// Pass the enum class for HTML keywords: the letter case is ignored, as in HTML, and no list of cases is built.
+Validator::oneOfEnum('EMAIL', InputType::class, 'type');
+
+// Layers of attributes merge in order: classes accumulate, the last value wins and `null` removes an attribute.
+Attributes::merge(
+    [
+        'class' => 'btn',
+        'type' => 'button',
+        'aria-label' => 'Save',
+    ],
+    [
+        'class' => 'btn-primary',
+        'aria' => ['label' => 'Save changes'],
+    ],
+);
+// ['class' => 'btn btn-primary', 'type' => 'button', 'aria-label' => 'Save changes']
+
+// `null`, `false` and an empty string omit an attribute, except where the empty string has a meaning, as in `alt`.
+// `true` renders the name without a value, but ARIA needs the text of a boolean. Every name that HTML allows is
+// accepted, and an invalid one throws InvalidArgumentException.
+echo Attributes::render(
+    [
+        'alt' => '',
+        'title' => '',
+        'data-gallery' => true,
+        'aria-expanded' => false,
+        '@click' => 'open = true',
+    ],
+);
+//  alt="" data-gallery aria-expanded="false" @click="open = true"
 
 // Encoding is not sanitization: a `javascript:` URL is rendered as given. Validate URLs, event handlers and styles
 // for their destination before rendering them.

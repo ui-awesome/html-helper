@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Helper\Tests;
+namespace uiawesome\html\helper\tests;
 
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
 use Stringable;
-use UIAwesome\Html\Helper\Encode;
-use UIAwesome\Html\Helper\Tests\Provider\EncodeProvider;
+use uiawesome\html\helper\Encode;
+use uiawesome\html\helper\tests\provider\EncodeProvider;
 
 /**
  * Unit tests for the {@see Encode} helper.

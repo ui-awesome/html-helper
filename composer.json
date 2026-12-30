@@ -42,13 +42,13 @@
     },
     "autoload": {
         "psr-4": {
-            "UIAwesome\\Html\\Helper\\": "src"
+            "uiawesome\\html\\helper\\": "src"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "UIAwesome\\Html\\Helper\\Benchmarks\\": "benchmarks",
-            "UIAwesome\\Html\\Helper\\Tests\\": "tests"
+            "uiawesome\\html\\helper\\benchmarks\\": "benchmarks",
+            "uiawesome\\html\\helper\\tests\\": "tests"
         }
     },
     "extra": {

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Helper\Tests;
+namespace uiawesome\html\helper\tests;
 
 use PHPForge\Support\LineEndingNormalizer;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
 use Stringable;
-use UIAwesome\Html\Helper\Template;
-use UIAwesome\Html\Helper\Tests\Provider\TemplateProvider;
+use uiawesome\html\helper\Template;
+use uiawesome\html\helper\tests\provider\TemplateProvider;
 
 use function restore_error_handler;
 use function set_error_handler;

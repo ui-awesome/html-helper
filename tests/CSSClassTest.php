@@ -2,22 +2,20 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Helper\Tests;
+namespace uiawesome\html\helper\tests;
 
-use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\{DataProviderExternal, Group, TestWith};
 use PHPUnit\Framework\TestCase;
-use ReflectionClassConstant;
+use stdClass;
 use Stringable;
-use UIAwesome\Html\Helper\CSSClass;
-use UIAwesome\Html\Helper\Tests\Provider\CSSClassProvider;
+use uiawesome\html\helper\CSSClass;
+use uiawesome\html\helper\tests\provider\CSSClassProvider;
 use UnitEnum;
 
-use function array_unique;
 use function bin2hex;
 use function chr;
-use function implode;
-use function preg_match;
-use function preg_split;
+use function in_array;
 use function sprintf;
 
 /**
@@ -56,39 +54,53 @@ final class CSSClassTest extends TestCase
         );
     }
 
-    public function testAddClassifiesEveryByteLikeTheClassNamePattern(): void
+    public function testAddSeparatesNamesOnlyOnAsciiWhitespace(): void
     {
-        $pattern = new ReflectionClassConstant(CSSClass::class, 'VALID_CSS_CLASS_PATTERN')->getValue();
-
-        self::assertIsString(
-            $pattern,
-            'Class name pattern must be a string.',
-        );
-
         for ($byte = 0; $byte <= 255; ++$byte) {
             $character = chr($byte);
+            $isWhitespace = in_array($character, ["\t", "\n", "\f", "\r", ' '], true);
 
-            foreach (["a{$character}b", $character, "a {$character} b", "{$character}a b", "a b{$character}"] as $classes) {
-                $tokens = preg_split('/\s+/', $classes, -1, PREG_SPLIT_NO_EMPTY);
+            $attributes = [];
 
-                $expected = [];
+            CSSClass::add($attributes, "a{$character}b");
 
-                foreach ($tokens === false ? [] : $tokens as $token) {
-                    if (preg_match($pattern, $token) === 1) {
-                        $expected[] = $token;
-                    }
-                }
-
-                $attributes = [];
-
-                CSSClass::add($attributes, $classes);
-
-                self::assertSame(
-                    $expected === [] ? [] : ['class' => implode(' ', array_unique($expected))],
-                    $attributes,
-                    sprintf("Input '%s' must keep the tokens the class name pattern accepts.", bin2hex($classes)),
-                );
-            }
+            self::assertSame(
+                ['class' => $isWhitespace ? 'a b' : "a{$character}b"],
+                $attributes,
+                sprintf("Byte '%s' must be a separator only if it is ASCII whitespace.", bin2hex($character)),
+            );
         }
+    }
+
+    /**
+     * @param mixed[] $attributes
+     */
+    #[TestWith([['class' => ['a b']], "Class name must be a string without whitespace; 'a b' given."])]
+    #[TestWith([['class' => true], "Class name must be a string without whitespace; 'bool' given."])]
+    #[TestWith([['class' => new stdClass()], "Value should be of type 'array', 'scalar', 'null', or 'enum'; 'stdClass' given."])]
+    public function testThrowInvalidArgumentExceptionForInvalidExistingClass(array $attributes, string $message): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            $message,
+        );
+
+        CSSClass::add($attributes, 'btn');
+    }
+
+    /**
+     * @param mixed[]|UnitEnum $classes
+     */
+    #[DataProviderExternal(CSSClassProvider::class, 'invalidNames')]
+    public function testThrowInvalidArgumentExceptionForInvalidName(array|UnitEnum $classes, string $message): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            $message,
+        );
+
+        $attributes = [];
+
+        CSSClass::add($attributes, $classes);
     }
 }

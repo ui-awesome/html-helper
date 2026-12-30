@@ -8,7 +8,7 @@ metadata:
 
 # Compose HTML with UI Awesome helpers
 
-Use `UIAwesome\Html\Helper` in framework-agnostic PHP code. The package requires PHP 8.4 and `mbstring`; installing this
+Use `uiawesome\html\helper` in framework-agnostic PHP code. The package requires PHP 8.4 and `mbstring`; installing this
 skill does not install its runtime dependencies. Do not substitute Yii widget APIs for these helpers.
 
 ## Match the installed revision
@@ -43,8 +43,9 @@ only when the required page is unknown; do not load a complete API catalogue for
 - `Encode::content()` encodes HTML text, not quoted attributes. Its HTML5 flags do not encode quotes. `Encode::value()`
   also encodes both quote characters for quoted HTML attribute values.
 - Neither encoding helper sanitizes arbitrary HTML, validates URL schemes, or makes JavaScript/CSS safe. Use trusted
-  attribute names and validate URL/event/style inputs for their destination. Do not treat an escaped `javascript:` URL
-  or event-handler value as safe because it passed through attribute rendering.
+  attribute names, because a valid name such as `onclick` is rendered whatever its source, and validate URL/event/style
+  inputs for their destination. Do not treat an escaped `javascript:` URL or event-handler value as safe because it
+  passed through attribute rendering.
 - `Template::render()` substitutes tokens without encoding them. Encode each untrusted token for its final context
   before substitution. Its line-ending normalization and removal of empty lines are not an HTML sanitizer.
 
@@ -52,23 +53,38 @@ only when the required page is unknown; do not load a complete API catalogue for
 
 - `Attributes::render()` emits attributes in the package's priority order (`class`, `id`, `name`, `type`, ...), not in
   insertion order. Assert against that order instead of reordering the input or the expected output.
+- `Attributes::render()` omits `null`, `false` and an empty string. It renders the empty string only in `alt`,
+  `headers`, `href`, `lang`, `sandbox`, `value` and `xml:lang`, where the HTML standard gives it a meaning. Pass `true`,
+  not `''`, for an attribute without a value, such as `disabled`, `download` or `x-data`.
+- `Attributes::render()` accepts every name that the HTML syntax allows, such as `@click`, `xlink:href` or
+  `data-on:click`. An invalid name, a list entry without a name and a prefix alone (`data-`) throw
+  `InvalidArgumentException`.
 - Both `Encode` methods re-encode existing entities by default (`$doubleEncode = true`), so `&amp;` becomes `&amp;amp;`.
   Pass `false` only for content that is already encoded on purpose.
 - `AttributeBag` modifies an array by reference. `set()` resolves a closure; `null`, including a closure returning
-  `null`, removes the normalized key. `replace()` replaces the complete bag rather than merging it.
-- Prefixed boolean values such as `aria-expanded` are literal strings, not the same contract as HTML boolean attributes.
-  Inspect `normalizeKey()` separately from mutators: accepting a `Stringable` key there does not mean every method's key
-  parameter accepts it.
-- `CSSClass::add()` merges or replaces classes in the attribute bag and drops invalid class names without an error. To
-  build a class name from a variant, call `Validator::oneOf()` on the variant first.
+  `null`, removes the normalized key. `replace()` replaces the complete bag rather than merging it. A bag stores a group
+  such as `['aria' => ['label' => 'Close']]` as `aria-label`, so read and remove attributes by their full names.
+- `Attributes::merge()` joins attribute arrays: classes accumulate, the last value of any other attribute wins in
+  whatever form it has, and `null` removes it. An empty string that wins is omitted when it renders, by the rule above.
+  Use it instead of spreading arrays, which replaces the classes.
+- A boolean in an `aria-*` attribute, or inside an `aria`, `data`, `data-ng`, `ng` or `on` array, is rendered as the
+  text `true` or `false`, and so is one of those attributes in an `AttributeBag` or a merged array. Only
+  `Attributes::render()` of `['data-active' => true]` under its full name gives a bare `data-active`. The enumerated
+  attributes `autocomplete`, `autocorrect`, `contenteditable`, `draggable`, `spellcheck`, `translate` and
+  `writingsuggestions` render the keyword of a boolean, such as `draggable="true"`. Inspect `normalizeKey()` separately
+  from mutators: accepting a `Stringable` key there does not mean every method's key parameter accepts it.
+- `CSSClass::add()` merges or replaces classes in the attribute bag. A string is a list of names; an enum and each array
+  item is one name, and it throws `InvalidArgumentException` if it contains whitespace. Every other character is kept
+  unencoded, so render the bag with `Attributes::render()`. To build a class name from a variant, call
+  `Validator::oneOf()` on the variant first.
 - `Naming` supplies nested input names and IDs without requiring a Yii model. `generateInputId()` is deterministic;
   `generateId()` appends 16 random hexadecimal characters, so set the ID explicitly when the output must not change.
 - `Validator` methods differ: predicate methods return booleans, while allowed-value validation may throw.
   `Validator::oneOf()` returns for `null` and an empty string without testing membership; that is not a bug. The allowed
   list is still normalized first, so an invalid allowed item throws even then. `Validator::oneOfEnum()` takes a backed
-  enum class instead of its cases and gives the same result without building that list; a pure enum still needs
-  `oneOf()` with its cases. Verify the installed signature, enum/Stringable normalization, bounds, and invalid-input
-  behavior for the selected method.
+  enum class instead of its cases, does not build that list, and ignores the ASCII letter case for keywords that the
+  enum declares in lowercase, as HTML does. Use `oneOf()` with the cases for an exact match or a pure enum. Verify the
+  installed signature, enum/Stringable normalization, bounds, and invalid-input behavior for the selected method.
 
 ## Verify the integration
 

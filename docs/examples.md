@@ -13,7 +13,7 @@ All helpers are static and designed to be used in view rendering, template gener
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Attributes;
+use uiawesome\html\helper\Attributes;
 
 $attributes = [
     'id' => 'submit-btn',
@@ -22,15 +22,151 @@ $attributes = [
     'disabled' => false,
     'data' => [
         'action' => 'save',
-        'payload' => ['draft' => true, 'source' => 'toolbar'],
+        'payload' => [
+            'draft' => true,
+            'source' => 'toolbar',
+        ],
     ],
     'aria' => ['label' => 'Save changes'],
 ];
 
 echo '<button' . Attributes::render($attributes) . '>Save</button>';
-// <button class="btn btn-primary" id="submit-btn" type="submit" data-action="save" data-payload='{"draft":true,"source":"toolbar"}' aria-label="Save changes">
-// Save
-// </button>
+// <button class="btn btn-primary" id="submit-btn" type="submit" data-action="save" data-payload='{"draft":true,"source":"toolbar"}' aria-label="Save changes">Save</button>
+```
+
+### Omit an attribute or render an empty value
+
+`null`, `false` and an empty string omit an attribute, and `true` renders it without a value. The empty string is
+rendered only where the HTML standard gives it a meaning that a missing attribute does not have:
+
+| Attribute          | Meaning of the empty string                                      |
+| ------------------ | ---------------------------------------------------------------- |
+| `alt`              | The image is decorative.                                         |
+| `headers`          | The table cell has no header cells.                              |
+| `href`             | The link leads to the document itself.                           |
+| `lang`, `xml:lang` | The language is unknown.                                         |
+| `sandbox`          | The frame has every restriction.                                 |
+| `value`            | The value is empty, as in the `<option>` that asks for a choice. |
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use uiawesome\html\helper\Attributes;
+
+echo '<img'
+    . Attributes::render(
+        [
+            'src' => 'line.svg',
+            'alt' => '',
+            'title' => '',
+            'class' => [],
+        ],
+    )
+    . '>';
+// <img src="line.svg" alt="">
+
+echo '<button'
+    . Attributes::render(
+        [
+            'disabled' => true,
+            'hidden' => false,
+            'data-menu' => true,
+            'aria-expanded' => false,
+        ],
+    )
+    . '>';
+// <button disabled data-menu aria-expanded="false">
+```
+
+An `aria-*` attribute gets the text `true` or `false`, because ARIA states have no form without a value. So does a
+boolean inside an `aria`, `data`, `data-ng`, `ng` or `on` array, and one that an `AttributeBag` or `Attributes::merge()`
+stores for those attributes: `['data' => ['menu' => true]]` renders `data-menu="true"`, which the CSS selector
+`[data-menu]` matches too.
+
+Some HTML attributes look like boolean ones and are not: they are enumerated attributes with a keyword for each state,
+so a boolean renders its keyword.
+
+| Attributes                                                         | `true` | `false` |
+| ------------------------------------------------------------------ | ------ | ------- |
+| `autocomplete`, `autocorrect`                                      | `on`   | `off`   |
+| `contenteditable`, `draggable`, `spellcheck`, `writingsuggestions` | `true` | `false` |
+| `translate`                                                        | `yes`  | `no`    |
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use uiawesome\html\helper\Attributes;
+
+echo '<li'
+    . Attributes::render(
+        [
+            'draggable' => true,
+            'spellcheck' => false,
+            'hidden' => true,
+        ],
+    )
+    . '>';
+// <li draggable="true" spellcheck="false" hidden>
+```
+
+### Merge the attributes of several sources
+
+`Attributes::merge()` joins arrays in order, for example the defaults of a component, the attributes of a theme and
+those of the caller. Classes accumulate, the last value of any other attribute wins, and `null` removes the attribute.
+An empty string that wins is not rendered either, except in the attributes above.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use uiawesome\html\helper\Attributes;
+
+$defaults = [
+    'class' => 'btn',
+    'type' => 'button',
+    'aria-label' => 'Save',
+    'title' => 'Save',
+];
+$caller = [
+    'class' => 'btn-primary',
+    'aria' => ['label' => 'Save changes'],
+    'title' => null,
+];
+
+echo '<button' . Attributes::render(Attributes::merge($defaults, $caller)) . '>';
+// <button class="btn btn-primary" type="button" aria-label="Save changes">
+```
+
+`['aria' => ['label' => '...']]` and `aria-label` are the same attribute, so the last one wins whatever its form. The
+same holds for `data`, `data-ng`, `ng` and `on`, in an `AttributeBag` and in one array that has both forms. The merged
+array and the bag hold the full names.
+
+### Use attribute names of frontend frameworks
+
+Every name that the HTML syntax allows is rendered. A name that it does not allow, such as `on click` or `data-`, throws
+`InvalidArgumentException`.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use uiawesome\html\helper\Attributes;
+
+echo '<button'
+    . Attributes::render(
+        [
+            '@click' => 'open = !open',
+            'data' => ['on:click' => '$open = true'],
+        ],
+    )
+    . '>';
+// <button data-on:click="$open = true" @click="open = !open">
 ```
 
 ### Prepare raw attributes for DOMDocument (avoid double-escaping)
@@ -43,7 +179,7 @@ with `encode: false`.
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Attributes;
+use uiawesome\html\helper\Attributes;
 
 $attributes = [
     'title' => '5 < 10',
@@ -71,7 +207,7 @@ foreach ($raw as $name => $value) {
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\AttributeBag;
+use uiawesome\html\helper\AttributeBag;
 
 $ariaLabel = AttributeBag::normalizeKey('label', 'aria-');
 // aria-label
@@ -92,9 +228,12 @@ $onClick = AttributeBag::normalizeKey('click', 'on');
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\CSSClass;
+use uiawesome\html\helper\CSSClass;
 
-$attributes = ['id' => 'main', 'class' => 'layout'];
+$attributes = [
+    'id' => 'main',
+    'class' => 'layout',
+];
 
 CSSClass::add($attributes, ['layout--wide', 'is-active']);
 
@@ -103,6 +242,30 @@ CSSClass::add($attributes, 'layout layout--compact', true);
 
 // $attributes['class'] is now "layout layout--compact".
 ```
+
+### Add utility classes with any character
+
+HTML only forbids whitespace in a class name, so every other character is kept, and `Attributes::render()` encodes the
+list.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use uiawesome\html\helper\{Attributes, CSSClass};
+
+$attributes = [];
+
+CSSClass::add($attributes, 'p-4 @md:flex [&>p]:mt-4');
+
+echo '<div' . Attributes::render($attributes) . '>';
+// <div class="p-4 @md:flex [&amp;&gt;p]:mt-4">
+```
+
+A string is a list of names. An enum or an item of an array is one name, and it throws `InvalidArgumentException` if it
+contains whitespace, so a value such as `"btn-{$size}"` cannot add a second class. Pass a list as a string, not as an
+array item.
 
 ### Validate a variant against an allow-list
 
@@ -113,14 +276,24 @@ CSSClass::add($attributes, 'layout layout--compact', true);
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\CSSClass;
-use UIAwesome\Html\Helper\Validator;
+use uiawesome\html\helper\{CSSClass, Validator};
 
 $attributes = ['class' => 'btn'];
 $variant = 'primary';
 
-Validator::oneOf($variant, ['primary', 'secondary', 'ghost'], 'variant');
-CSSClass::add($attributes, "btn-{$variant}");
+Validator::oneOf(
+    $variant,
+    [
+        'primary',
+        'secondary',
+        'ghost',
+    ],
+    'variant',
+);
+CSSClass::add(
+    $attributes,
+    "btn-{$variant}",
+);
 
 // $attributes['class'] is now "btn btn-primary".
 ```
@@ -134,7 +307,7 @@ CSSClass::add($attributes, "btn-{$variant}");
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Encode;
+use uiawesome\html\helper\Encode;
 
 $userInput = '<script>alert("xss")</script>';
 
@@ -149,7 +322,7 @@ echo '<p>' . Encode::content($userInput) . '</p>';
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Encode;
+use uiawesome\html\helper\Encode;
 
 $value = 'O\'Reilly & <tag>';
 
@@ -164,7 +337,7 @@ echo '<input value="' . Encode::value($value) . '">';
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Encode;
+use uiawesome\html\helper\Encode;
 
 $alreadyEncoded = '&lt;b&gt;Hello&lt;/b&gt;';
 
@@ -181,7 +354,7 @@ echo Encode::content($alreadyEncoded, doubleEncode: false);
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Enum;
+use uiawesome\html\helper\Enum;
 
 $value = Enum::normalizeValue('primary');
 // primary
@@ -194,7 +367,7 @@ $value = Enum::normalizeValue('primary');
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Enum;
+use uiawesome\html\helper\Enum;
 
 $values = Enum::normalizeArray(['primary', 1, null, true]);
 // ['primary', 1, null, true]
@@ -209,7 +382,7 @@ $values = Enum::normalizeArray(['primary', 1, null, true]);
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Naming;
+use uiawesome\html\helper\Naming;
 
 $name = Naming::generateInputName('User', 'profile[0][email]');
 // User[profile][0][email]
@@ -225,7 +398,7 @@ $id = Naming::generateInputId('User', 'profile[0][email]');
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Naming;
+use uiawesome\html\helper\Naming;
 
 $name = Naming::generateArrayableName('tags');
 // tags[]
@@ -241,7 +414,7 @@ must be the same on every render, as in tests and cached fragments.
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Naming;
+use uiawesome\html\helper\Naming;
 
 $id = Naming::generateId('toast-');
 // toast-9f86d081884c7d65
@@ -258,8 +431,8 @@ $id = Naming::generateId('toast-');
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Encode;
-use UIAwesome\Html\Helper\Template;
+use uiawesome\html\helper\Encode;
+use uiawesome\html\helper\Template;
 
 $template = "<label for=\"{id}\">{label}</label>\n<input id=\"{id}\" name=\"{name}\" value=\"{value}\">";
 
@@ -282,33 +455,36 @@ echo Template::render($template, $tokens);
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Validator;
+use uiawesome\html\helper\Validator;
 
 $size = 'md';
 
 Validator::oneOf($size, ['sm', 'md', 'lg'], 'size');
 ```
 
-### Validate a value against a backed enum
+### Validate an HTML keyword against a backed enum
+
+HTML compares the keywords of an enumerated attribute without regard to ASCII letter case, and so does
+`Validator::oneOfEnum()` for keywords that the enum declares in lowercase. The value is only checked: render it as given
+or in lowercase. A keyword declared with an uppercase letter, such as `objectBoundingBox` in SVG, must match exactly.
+Use `Validator::oneOf()` with the cases of the enum for an exact match of every keyword.
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Validator;
+use uiawesome\html\helper\Validator;
 
-enum Size: string
+enum Loading: string
 {
-    case LARGE = 'lg';
-    case MEDIUM = 'md';
-    case SMALL = 'sm';
+    case EAGER = 'eager';
+    case LAZY = 'lazy';
 }
 
-$size = 'md';
-
-// Same result as `Validator::oneOf($size, Size::cases(), 'size')`, without building the list of cases.
-Validator::oneOfEnum($size, Size::class, 'size');
+// Both pass; only the second one is an exact match.
+Validator::oneOfEnum('LAZY', Loading::class, 'loading');
+Validator::oneOf('lazy', Loading::cases(), 'loading');
 ```
 
 ### Validate integer-like values for pagination
@@ -318,12 +494,14 @@ Validator::oneOfEnum($size, Size::class, 'size');
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Validator;
+use uiawesome\html\helper\Validator;
 
 $page = $_GET['page'] ?? '1';
 
 if (Validator::intLike($page, 1, 1000) === false) {
-    throw new InvalidArgumentException('Invalid page.');
+    throw new InvalidArgumentException(
+        'Invalid page.',
+    );
 }
 
 $pageNumber = (int) $page;
@@ -338,13 +516,14 @@ $pageNumber = (int) $page;
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Attributes;
-use UIAwesome\Html\Helper\Validator;
+use uiawesome\html\helper\{Attributes, Validator};
 
 $offset = $_GET['offset'] ?? '50%';
 
 if (Validator::offsetLike($offset) === false) {
-    throw new InvalidArgumentException('Invalid gradient offset.');
+    throw new InvalidArgumentException(
+        'Invalid gradient offset.',
+    );
 }
 
 echo '<stop' . Attributes::render(
@@ -363,7 +542,7 @@ echo '<stop' . Attributes::render(
 
 declare(strict_types=1);
 
-use UIAwesome\Html\Helper\Validator;
+use uiawesome\html\helper\Validator;
 
 $opacity = '0.75';
 

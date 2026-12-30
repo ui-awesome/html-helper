@@ -2,15 +2,14 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Helper\Tests;
+namespace uiawesome\html\helper\tests;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
-use UIAwesome\Html\Helper\AttributeBag;
-use UIAwesome\Html\Helper\Attributes;
-use UIAwesome\Html\Helper\Exception\Message;
-use UIAwesome\Html\Helper\Tests\Provider\AttributeBagProvider;
+use uiawesome\html\helper\{AttributeBag, Attributes};
+use uiawesome\html\helper\exception\Message;
+use uiawesome\html\helper\tests\provider\AttributeBagProvider;
 use UnitEnum;
 
 /**
@@ -118,7 +117,10 @@ final class AttributeBagTest extends TestCase
 
         try {
             AttributeBag::replace($attributes, ['title' => 'Submit', '' => 'invalid']);
-            self::fail('Should throw an exception for an invalid replacement key.');
+
+            self::fail(
+                'Should throw an exception for an invalid replacement key.',
+            );
         } catch (InvalidArgumentException $exception) {
             self::assertSame(
                 Message::KEY_MUST_BE_NON_EMPTY_STRING->getMessage(),
@@ -150,6 +152,22 @@ final class AttributeBagTest extends TestCase
             $expected,
             Attributes::render($attributes),
             'Should set plain raw values with key normalization.',
+        );
+    }
+
+    /**
+     * @param mixed[] $attributes
+     * @param mixed[] $expected
+     */
+    #[DataProviderExternal(AttributeBagProvider::class, 'setGroup')]
+    public function testSetGroup(array $attributes, string $key, mixed $value, array $expected): void
+    {
+        AttributeBag::set($attributes, $key, $value);
+
+        self::assertSame(
+            $expected,
+            $attributes,
+            'Group must be stored under the full names.',
         );
     }
 
@@ -239,7 +257,9 @@ final class AttributeBagTest extends TestCase
         $attributes = ['id' => 'submit'];
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage(Message::KEY_MUST_BE_NON_EMPTY_STRING->getMessage());
+        $this->expectExceptionMessage(
+            Message::KEY_MUST_BE_NON_EMPTY_STRING->getMessage(),
+        );
 
         AttributeBag::get($attributes, $key);
     }
@@ -250,7 +270,9 @@ final class AttributeBagTest extends TestCase
         $attributes = ['id' => 'submit'];
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage(Message::KEY_MUST_BE_NON_EMPTY_STRING->getMessage());
+        $this->expectExceptionMessage(
+            Message::KEY_MUST_BE_NON_EMPTY_STRING->getMessage(),
+        );
 
         AttributeBag::remove($attributes, $key);
     }
@@ -261,7 +283,9 @@ final class AttributeBagTest extends TestCase
         $attributes = ['id' => 'submit'];
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage(Message::KEY_MUST_BE_NON_EMPTY_STRING->getMessage());
+        $this->expectExceptionMessage(
+            Message::KEY_MUST_BE_NON_EMPTY_STRING->getMessage(),
+        );
 
         AttributeBag::set($attributes, $key, 'value');
     }
@@ -275,7 +299,9 @@ final class AttributeBagTest extends TestCase
         $attributes = ['id' => 'submit'];
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessage(
+            $message,
+        );
 
         AttributeBag::setMany($attributes, $values);
     }

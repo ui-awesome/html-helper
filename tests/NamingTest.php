@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Helper\Tests;
+namespace uiawesome\html\helper\tests;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
-use UIAwesome\Html\Helper\Exception\Message;
-use UIAwesome\Html\Helper\Naming;
-use UIAwesome\Html\Helper\Tests\Provider\NamingProvider;
+use uiawesome\html\helper\exception\Message;
+use uiawesome\html\helper\Naming;
+use uiawesome\html\helper\tests\provider\NamingProvider;
 
 use function array_unique;
 use function preg_quote;
@@ -109,13 +109,14 @@ final class NamingTest extends TestCase
         Naming::generateInputName('', '[0]dates[0]');
     }
 
-    public function testThrowInvalidArgumentExceptionForInvalidPropertyName(): void
+    #[DataProviderExternal(NamingProvider::class, 'invalidProperty')]
+    public function testThrowInvalidArgumentExceptionForInvalidPropertyName(string $property): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage(
-            Message::CANNOT_PARSE_PROPERTY->getMessage('content body'),
+            Message::CANNOT_PARSE_PROPERTY->getMessage($property),
         );
 
-        Naming::generateInputName('TestForm', 'content body');
+        Naming::generateInputName('TestForm', $property);
     }
 }

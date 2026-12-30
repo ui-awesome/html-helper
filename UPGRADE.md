@@ -1,5 +1,107 @@
 # Upgrade Guide
 
+## 0.9.0
+
+### Namespace
+
+The namespaces and their directories are lowercase. Class names did not change.
+
+| Before                              | After                               |
+| ----------------------------------- | ----------------------------------- |
+| `UIAwesome\Html\Helper\*`           | `uiawesome\html\helper\*`           |
+| `UIAwesome\Html\Helper\Exception\*` | `uiawesome\html\helper\exception\*` |
+
+Update the package and the imports of the project, here in `src` and `tests`:
+
+```bash
+composer require ui-awesome/html-helper:^0.9
+grep -rlF --include='*.php' 'UIAwesome\Html\Helper\' src tests | xargs sed -i -e 's/UIAwesome\\Html\\Helper\\Exception\\/uiawesome\\html\\helper\\exception\\/g' -e 's/UIAwesome\\Html\\Helper\\/uiawesome\\html\\helper\\/g'
+```
+
+### Attribute values
+
+`Attributes::render()` and `Attributes::normalizeAttributes()` changed for these values:
+
+| Value                        | Before          | After                   | To keep the old output |
+| ---------------------------- | --------------- | ----------------------- | ---------------------- |
+| `['alt' => '']`              | omitted         | `alt=""`                | pass `null`            |
+| `['aria-expanded' => true]`  | `aria-expanded` | `aria-expanded="true"`  | none: it was not valid |
+| `['aria-expanded' => false]` | omitted         | `aria-expanded="false"` | pass `null`            |
+| `['draggable' => true]`      | `draggable`     | `draggable="true"`      | none: it was not valid |
+| `['draggable' => false]`     | omitted         | `draggable="false"`     | pass `null`            |
+| `['class' => ['btn', null]]` | `class="btn "`  | `class="btn"`           | none                   |
+
+`autocomplete`, `autocorrect`, `contenteditable`, `spellcheck`, `translate` and `writingsuggestions` change as
+`draggable` does, each with its own keywords.
+
+`headers`, `href`, `lang`, `sandbox`, `value` and `xml:lang` change as `alt` does, because the HTML standard gives their
+empty string a meaning. An empty string still omits any other attribute, as `null` does.
+
+Pass `true` for an attribute without a value, such as `download`, `disabled`, `x-data` or `data-x`:
+
+```php
+echo Attributes::render(['download' => true, 'data-x' => true]);
+//  download data-x
+```
+
+Inside a `data` array, `true` is still the text `true`: `['data' => ['x' => true]]` gives `data-x="true"`. So is it in
+an `AttributeBag` and in the result of `Attributes::merge()`.
+
+### Groups of attributes
+
+`['aria' => ['label' => 'Close']]` and `aria-label` are one attribute, and the last value wins. Before, the full name
+always won. `AttributeBag` stores the full names, also for `data`, `data-ng`, `ng` and `on`:
+
+```php
+$attributes = [];
+
+AttributeBag::set($attributes, 'aria', ['label' => 'Close']);
+
+// Before
+$attributes; // ['aria' => ['label' => 'Close']]
+
+// After
+$attributes; // ['aria-label' => 'Close']
+```
+
+- Read and remove such an attribute by its full name. `get()` and `remove()` find no `aria` in a bag.
+- Setting a group keeps the attributes of the group that are already there. Before, it replaced them all.
+- The attributes of a bag render in the order in which they were set, after those with a priority. Before, `data`,
+  `style` and `aria` had an order of their own.
+
+`Attributes::merge()` joins attribute arrays by the same rule. Classes accumulate and `null` removes an attribute.
+
+### Attribute names
+
+Every name that the HTML syntax allows is rendered, such as `@click`, `:class`, `xlink:href`, `data-on:click` or
+`123-x`. Before, those names were dropped. An invalid name throws `InvalidArgumentException` instead of being dropped,
+also when its value is `null`: an empty name, a list entry without a name, a prefix alone such as `data-`, and a name
+with a space, a control character, a quote, `<`, `>`, `/` or `=`.
+
+A numeric key in a `data`, `aria`, `data-ng`, `ng` or `on` array is rendered too: `['data' => [5 => 'x']]` gives
+`data-5="x"`.
+
+### Class names
+
+`CSSClass::add()` keeps every character except ASCII whitespace, which separates names. Nothing is dropped any more:
+
+- Names such as `@md:flex`, `!mt-0`, `*:p-4` and `[&>p]:mt-4` are added. They are stored unencoded, so write the `class`
+  value with `Attributes::render()` or `Encode::value()`.
+- An integer, an integer-backed enum and a `Stringable` array item are added as text.
+- An array item or an enum with whitespace throws `InvalidArgumentException`. Pass several names as separate items or as
+  one string: `['btn', 'btn-lg']` or `'btn btn-lg'`, not `['btn btn-lg']`.
+- `true`, a float, a nested array and an object that is neither an enum nor `Stringable` throw, also in the existing
+  `class`. `null`, `false` and empty items are skipped.
+
+### Keywords and form names
+
+`Validator::oneOfEnum()` accepts another ASCII letter case for keywords that the enum declares in lowercase, so
+`loading="LAZY"` passes. Use `Validator::oneOf()` with the cases of the enum where the match must be exact, as for SVG
+attributes.
+
+`Naming::generateInputName()` and `Naming::generateInputId()` throw for a property that contains a line break. Before,
+they dropped a part of it.
+
 ## 0.8.0
 
 ### Every project (0.8.0)
