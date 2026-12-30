@@ -1,312 +1,136 @@
 # Upgrade Guide
 
+Each release lists first what every project has to do, then the cases that apply only to some projects. When upgrading
+across several releases, apply them in order, oldest first.
+
 ## 0.9.0
 
-### Namespace
+### Every project (0.9.0)
 
-The namespaces and their directories are lowercase. Class names did not change.
+1. Update the package and rename the namespace in the imports of the project, here in `src` and `tests`. Class names did
+   not change.
 
-| Before                              | After                               |
-| ----------------------------------- | ----------------------------------- |
-| `UIAwesome\Html\Helper\*`           | `uiawesome\html\helper\*`           |
-| `UIAwesome\Html\Helper\Exception\*` | `uiawesome\html\helper\exception\*` |
+   ```bash
+   composer require ui-awesome/html-helper:^0.9
+   find src tests -name '*.php' -exec perl -pi -e 's/UIAwesome\\Html\\Helper\\Exception/uiawesome\\html\\helper\\exception/g; s/UIAwesome\\Html\\Helper/uiawesome\\html\\helper/g' {} +
+   ```
 
-Update the package and the imports of the project, here in `src` and `tests`:
+   | Before                              | After                               |
+   | ----------------------------------- | ----------------------------------- |
+   | `UIAwesome\Html\Helper\*`           | `uiawesome\html\helper\*`           |
+   | `UIAwesome\Html\Helper\Exception\*` | `uiawesome\html\helper\exception\*` |
 
-```bash
-composer require ui-awesome/html-helper:^0.9
-grep -rlF --include='*.php' 'UIAwesome\Html\Helper\' src tests | xargs sed -i -e 's/UIAwesome\\Html\\Helper\\Exception\\/uiawesome\\html\\helper\\exception\\/g' -e 's/UIAwesome\\Html\\Helper\\/uiawesome\\html\\helper\\/g'
-```
+### Only if the project does one of these (0.9.0)
 
-### Attribute values
-
-`Attributes::render()` and `Attributes::normalizeAttributes()` changed for these values:
-
-| Value                        | Before          | After                   | To keep the old output |
-| ---------------------------- | --------------- | ----------------------- | ---------------------- |
-| `['alt' => '']`              | omitted         | `alt=""`                | pass `null`            |
-| `['aria-expanded' => true]`  | `aria-expanded` | `aria-expanded="true"`  | none: it was not valid |
-| `['aria-expanded' => false]` | omitted         | `aria-expanded="false"` | pass `null`            |
-| `['draggable' => true]`      | `draggable`     | `draggable="true"`      | none: it was not valid |
-| `['draggable' => false]`     | omitted         | `draggable="false"`     | pass `null`            |
-| `['class' => ['btn', null]]` | `class="btn "`  | `class="btn"`           | none                   |
-
-`autocomplete`, `autocorrect`, `contenteditable`, `spellcheck`, `translate` and `writingsuggestions` change as
-`draggable` does, each with its own keywords.
-
-`headers`, `href`, `lang`, `sandbox`, `value` and `xml:lang` change as `alt` does, because the HTML standard gives their
-empty string a meaning. An empty string still omits any other attribute, as `null` does.
-
-Pass `true` for an attribute without a value, such as `download`, `disabled`, `x-data` or `data-x`:
-
-```php
-echo Attributes::render(['download' => true, 'data-x' => true]);
-//  download data-x
-```
-
-Inside a `data` array, `true` is still the text `true`: `['data' => ['x' => true]]` gives `data-x="true"`. So is it in
-an `AttributeBag` and in the result of `Attributes::merge()`.
-
-### Groups of attributes
-
-`['aria' => ['label' => 'Close']]` and `aria-label` are one attribute, and the last value wins. Before, the full name
-always won. `AttributeBag` stores the full names, also for `data`, `ng` and `on`:
-
-```php
-$attributes = [];
-
-AttributeBag::set($attributes, 'aria', ['label' => 'Close']);
-
-// Before
-$attributes; // ['aria' => ['label' => 'Close']]
-
-// After
-$attributes; // ['aria-label' => 'Close']
-```
-
-- Read and remove such an attribute by its full name. `get()` and `remove()` find no `aria` in a bag.
-- Setting a group keeps the attributes of the group that are already there. Before, it replaced them all.
-- The attributes of a bag render in the order in which they were set, after those with a priority. Before, `data`,
-  `style` and `aria` had an order of their own.
-
-`Attributes::merge()` joins attribute arrays by the same rule. Classes accumulate and `null` removes an attribute.
-
-### Attribute names
-
-Every name that the HTML syntax allows is rendered, such as `@click`, `:class`, `xlink:href`, `data-on:click` or
-`123-x`. Before, those names were dropped. An invalid name throws `InvalidArgumentException` instead of being dropped,
-also when its value is `null`: an empty name, a list entry without a name, a prefix alone such as `data-`, and a name
-with a space, a control character, a quote, `<`, `>`, `/` or `=`.
-
-A numeric key in a `data`, `aria`, `ng` or `on` array is rendered too: `['data' => [5 => 'x']]` gives `data-5="x"`.
-
-A member of such an array always gets the prefix of its group, in `Attributes::render()`, `Attributes::merge()` and
-`AttributeBag`: `['data' => ['data-id' => 1]]` gives `data-data-id="1"`. Only an event name that already starts with
-`on` is kept.
-
-`data-ng` is no longer a group: an array under it is one JSON value, as under any other attribute. Write its attributes
-in the `data` group, `['data' => ['ng-model' => 'email']]`, or under their full names. The `ng` group stays.
-
-### Class names
-
-`CSSClass::add()` keeps every character except ASCII whitespace, which separates names. Nothing is dropped any more:
-
-- Names such as `@md:flex`, `!mt-0`, `*:p-4` and `[&>p]:mt-4` are added. They are stored unencoded, so write the `class`
-  value with `Attributes::render()` or `Encode::value()`.
-- An integer, an integer-backed enum and a `Stringable` array item are added as text.
-- An array item or an enum with whitespace throws `InvalidArgumentException`. Pass several names as separate items or as
-  one string: `['btn', 'btn-lg']` or `'btn btn-lg'`, not `['btn btn-lg']`.
-- `true`, a float, a nested array and an object that is neither an enum nor `Stringable` throw, also in the existing
-  `class`. `null`, `false` and empty items are skipped.
-
-### Keywords and form names
-
-`Validator::oneOfEnum()` accepts another ASCII letter case for keywords that the enum declares in lowercase, so
-`loading="LAZY"` passes. Use `Validator::oneOf()` with the cases of the enum where the match must be exact, as for SVG
-attributes.
-
-`Naming::generateInputName()` and `Naming::generateInputId()` throw for a property that contains a line break. Before,
-they dropped a part of it.
+- **Passes an empty string for `alt`, `headers`, `href`, `lang`, `sandbox`, `value` or `xml:lang`.** It renders
+  `name=""`. Pass `null` to omit the attribute. An empty string still omits any other attribute.
+- **Passes a boolean for an `aria-*` attribute, `autocomplete`, `autocorrect`, `contenteditable`, `draggable`,
+  `spellcheck`, `translate` or `writingsuggestions`.** It renders the keyword, such as `aria-expanded="false"` or
+  `draggable="true"`. Pass `null` to omit the attribute.
+- **Writes an attribute without a value as an empty string.** Pass `true`: `['download' => true, 'data-x' => true]`
+  gives `download data-x`. Inside a `data` array, `true` is the text `true`.
+- **Writes the same attribute in a group and under its full name**, such as `'aria' => ['label' => 'Close']` and
+  `'aria-label'`. The one written last wins.
+- **Reads or removes a group from an `AttributeBag`.** The bag stores full names: use `aria-label`, not `aria`. Setting
+  a group keeps the attributes of the group that are already there.
+- **Relies on the order of the attributes of an `AttributeBag`.** They render in the order in which they were set, after
+  those with a priority.
+- **Uses the `data-ng` group.** Write its attributes in the `data` group, `['data' => ['ng-model' => 'email']]`, or
+  under their full names. The `ng` group stays.
+- **Names a member of a group with the prefix of the group.** `['data' => ['data-id' => 1]]` gives `data-data-id="1"`.
+  Only an event name that starts with `on` is kept.
+- **Uses attribute names such as `@click`, `:class` or `xlink:href`.** They are rendered. An invalid name throws
+  `InvalidArgumentException`, also with a `null` value: an empty name, a list entry without a name, `data-` alone, or a
+  name with a space, a quote, `<`, `>`, `/` or `=`.
+- **Uses class names such as `@md:flex`, `!mt-0` or `[&>p]:mt-4`.** `CSSClass::add()` keeps them.
+- **Passes several class names in one array item**, such as `['btn btn-lg']`. It throws `InvalidArgumentException`. Pass
+  `['btn', 'btn-lg']` or `'btn btn-lg'`. `true`, a float, a nested array and an object that is neither an enum nor
+  `Stringable` throw too.
+- **Needs `Validator::oneOfEnum()` to match the letter case.** It accepts another ASCII case for keywords declared in
+  lowercase. Use `Validator::oneOf()` with the cases of the enum for an exact match.
+- **Passes a property with a line break to `Naming::generateInputName()` or `Naming::generateInputId()`.** It throws
+  `InvalidArgumentException`.
+- **Renders a float under a full attribute name.** It is written as PHP casts it to a string: `0.1 + 0.2` gives `0.3`.
 
 ## 0.8.0
 
 ### Every project (0.8.0)
 
-The package requires PHP `8.4` or later. Upgrade PHP first, then update the package:
+1. Upgrade PHP to `8.4` or later, then update the package. A project on PHP `8.3` stays on `0.7.9`.
 
-```bash
-composer require ui-awesome/html-helper:^0.8
-```
+   ```bash
+   composer require ui-awesome/html-helper:^0.8
+   ```
 
-A project on PHP `8.3` stays on `0.7.9`. The methods that remain keep their signatures and their output, except for the
-JSON attribute values, the identifiers and the exception text described below.
+### Only if the project does one of these (0.8.0)
 
-### Final helper classes
+- **Imports a class of `UIAwesome\Html\Helper\Base`.** Use the class without the `Base` prefix, such as `Attributes` for
+  `BaseAttributes`. The helpers are final and cannot be extended.
+- **Calls `CSSClass::render()`.** Validate the value and format the class name:
 
-The namespace `UIAwesome\Html\Helper\Base` was removed. The final class of the same name without the `Base` prefix now
-holds the code, with the same public methods except the ones listed under "Removed helpers":
+  ```php
+  // before
+  $class = CSSClass::render($size, 'btn-%s', ['sm', 'md', 'lg']);
 
-```php
-// Before
-use UIAwesome\Html\Helper\Base\BaseAttributes;
+  // after
+  Validator::oneOf($size, ['sm', 'md', 'lg'], 'class');
 
-echo BaseAttributes::render(['id' => 'main']);
+  $class = sprintf('btn-%s', Enum::normalizeValue($size));
+  ```
 
-// After
-use UIAwesome\Html\Helper\Attributes;
+- **Calls `LineBreakNormalizer::normalize()`.** Use `preg_replace('/\R{2,}/u', "\n", $content)`.
+- **Calls `Naming::convertToPattern()`.** Write the value of the HTML `pattern` attribute directly, in JavaScript syntax
+  and without delimiters or flags.
+- **Calls `Naming::getShortNameClass()`.** Use `new ReflectionClass(User::class)->getShortName()`.
+- **Uses the cases `INCORRECT_DELIMITER`, `INCORRECT_REGEXP` or `LENGTH_LESS_THAN_TWO` of `Exception\Message`.** They
+  were removed.
+- **Decodes HTML entities after `JSON.parse()` of an attribute value, or compares that markup in tests.** Remove the
+  decoding and update the tests. Each string of the JSON is escaped once:
 
-echo Attributes::render(['id' => 'main']);
-```
+  ```php
+  echo Attributes::render(['data' => ['product' => ['name' => 'Aeron "Remastered"']]]);
 
-Code that already uses `AttributeBag`, `Attributes`, `CSSClass`, `Encode`, `Enum`, `Naming`, `Template` or `Validator`
-needs no edits for this change. The helpers cannot be extended: a class that extended a `Base*` class must call the
-final class instead.
+  // before
+  //  data-product='{"name":"Aeron \u0026quot;Remastered\u0026quot;"}'
 
-### Removed helpers
+  // after
+  //  data-product='{"name":"Aeron \u0022Remastered\u0022"}'
+  ```
 
-`CSSClass::render()` was removed. Validate the value and format the class name:
-
-```php
-// Before
-$class = CSSClass::render($size, 'btn-%s', ['sm', 'md', 'lg']);
-
-// After
-Validator::oneOf($size, ['sm', 'md', 'lg'], 'class');
-
-$class = sprintf('btn-%s', Enum::normalizeValue($size));
-```
-
-`LineBreakNormalizer` was removed without a replacement. For valid UTF-8 text, this expression gives the same result:
-
-```php
-// Before
-$text = LineBreakNormalizer::normalize($content);
-
-// After
-$text = preg_replace('/\R{2,}/u', "\n", $content);
-```
-
-`Naming::convertToPattern()` was removed without a replacement. Write the value of the HTML `pattern` attribute
-directly, in JavaScript syntax and without delimiters or flags.
-
-`Naming::getShortNameClass()` was removed without a replacement. For an existing class, use PHP reflection:
-
-```php
-// Before
-$name = Naming::getShortNameClass(User::class, false);
-
-// After
-$name = new ReflectionClass(User::class)->getShortName();
-```
-
-The cases `INCORRECT_DELIMITER`, `INCORRECT_REGEXP` and `LENGTH_LESS_THAN_TWO` of `Exception\Message` were removed. Only
-`Naming::convertToPattern()` used them.
-
-### JSON attribute values
-
-`Attributes::render()` and `Attributes::normalizeAttributes()` HTML-encoded the strings of an array before turning it
-into JSON, so a script read `&quot;` where the array held a quote. Each string is now escaped once, and `JSON.parse()`
-returns the original text:
-
-```php
-echo Attributes::render(['data' => ['product' => ['name' => 'Aeron "Remastered"']]]);
-
-// Before
-//  data-product='{"name":"Aeron \u0026quot;Remastered\u0026quot;"}'
-
-// After
-//  data-product='{"name":"Aeron \u0022Remastered\u0022"}'
-```
-
-Remove any code that decodes HTML entities after `JSON.parse()`: it would now change data that contains an entity as
-text. Update tests that compare the old markup. Strings rendered directly, such as `title` or `data-name`, and the
-output of `normalizeAttributes(..., encode: false)` did not change.
-
-A `class` list is now encoded as a whole. Before, an array nested after the first class name produced unencoded quotes
-that ended the attribute.
-
-### Random identifiers
-
-`Naming::generateId()` appends 16 random hexadecimal characters to the prefix instead of the 13 characters that
-`uniqid()` derives from the clock. Update assertions and stored patterns that expect the old length:
-
-```php
-// Before
-preg_match('/^id-[0-9a-f]{13}$/', Naming::generateId());
-
-// After
-preg_match('/^id-[0-9a-f]{16}$/', Naming::generateId());
-```
-
-Identifiers no longer increase with time, so they cannot be used to order elements.
-
-### Exception text for unsupported values
-
-The message for a value that is not an array, a scalar, `null` or an enum names the type as `get_debug_type()` does: the
-class name for an object, and `resource (stream)` instead of `resource` for a stream.
-
-```text
-Before: Value should be of type 'array', 'scalar', 'null', or 'enum'; 'object' given.
-After:  Value should be of type 'array', 'scalar', 'null', or 'enum'; 'stdClass' given.
-```
-
-It affects `Enum`, the attribute keys and values, and the allowed list of `Validator::oneOf()`. Tests that build the
-message with `Message::VALUE_SHOULD_BE_ARRAY_SCALAR_NULL_ENUM->getMessage('object')` must pass the class name.
+- **Checks the length of `Naming::generateId()` or orders elements by it.** It appends 16 random hexadecimal characters
+  to the prefix, not 13, and no longer increases with time.
+- **Compares the exception text for an unsupported value.** It names the type as `get_debug_type()` does, such as
+  `'stdClass' given` instead of `'object' given`.
 
 ## 0.7.3
 
-### Attribute bag updates
+### Only if the project does one of these (0.7.3)
 
-`AttributeBag::merge()` was removed. Use `setMany()` for additive updates or `replace()` when the previous bag must be
-discarded.
-
-```php
-$attributes = ['class' => 'btn', 'disabled' => true];
-
-AttributeBag::setMany(
-    $attributes,
-    [
-        'id' => 'save-button',
-        'disabled' => null,
-    ],
-);
-```
-
-`set()` and `setMany()` now remove an attribute when its resolved value is `null`. Code that relied on raw or
-null-preserving merge behavior must keep that behavior explicit.
+- **Calls `AttributeBag::merge()`.** Use `setMany()` to add attributes, or `replace()` to discard the previous bag.
+- **Sets an attribute to `null` and expects it to stay in the bag.** `set()` and `setMany()` remove it.
 
 ## 0.7.2
 
-### Attribute key normalization
+### Only if the project does one of these (0.7.2)
 
-`BaseAttributes::normalizeKey()` and `Attributes::normalizeKey()` moved to `AttributeBag::normalizeKey()`:
-
-```php
-// Before
-$key = Attributes::normalizeKey('label', 'aria-');
-
-// After
-$key = AttributeBag::normalizeKey('label', 'aria-');
-```
-
-`get()`, `remove()`, `set()`, and `setMany()` also accept an optional prefix.
+- **Calls `Attributes::normalizeKey()` or `BaseAttributes::normalizeKey()`.** Call `AttributeBag::normalizeKey()` with
+  the same arguments.
 
 ## 0.7.1
 
-### Prefixed boolean values
+### Only if the project does one of these (0.7.1)
 
-Boolean values in `aria-*`, `data-*`, `data-ng-*`, `ng-*`, and `on*` attributes are serialized as explicit `"true"` or
-`"false"` strings.
-
-```php
-echo Attributes::render(
-    [
-        'aria' => ['expanded' => false],
-        'data' => ['active' => true],
-    ],
-);
-```
+- **Passes a boolean inside an `aria`, `data`, `ng` or `on` group.** It renders the text `true` or `false`.
 
 ## 0.7.0
 
-### Attribute bag setters
+### Only if the project does one of these (0.7.0)
 
-Replace `AttributeBag::add()` with `AttributeBag::set()`. The `$boolToString` argument was removed from `set()`:
-
-```php
-// Before
-AttributeBag::add($attributes, 'id', 'submit-button');
-AttributeBag::set($attributes, 'expanded', false, 'aria-', true);
-
-// After
-AttributeBag::set($attributes, 'id', 'submit-button');
-AttributeBag::set($attributes, 'expanded', false, 'aria-');
-```
-
-Prefix expansion for `aria`, `data`, `data-ng`, `ng`, and `on` is handled by `Attributes::render()` and
-`Attributes::normalizeAttributes()`.
+- **Calls `AttributeBag::add()`.** Call `AttributeBag::set()` with the same arguments.
+- **Passes the `$boolToString` argument to `AttributeBag::set()`.** Remove it.
 
 ## 0.2.0
 
-`HTMLBuilder` and `Base\AbstractHTMLBuilder` moved to the core package. Replace helper builder imports with
-`UIAwesome\Html\Core\Html`.
+### Only if the project does one of these (0.2.0)
+
+- **Imports `HTMLBuilder` or `Base\AbstractHTMLBuilder`.** Use `UIAwesome\Html\Core\Html` of `ui-awesome/html-core`.
