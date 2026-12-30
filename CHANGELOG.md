@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 0.9.1 Under development
 
+- docs: update `UPGRADE.md`; clarify namespace changes and attribute handling.
+
 ## 0.9.0 December 30, 2026
 
 - feat!: add `Attributes::merge()` and harden HTML attributes, classes and naming validation; rename the namespace to `uiawesome\html\helper`.
