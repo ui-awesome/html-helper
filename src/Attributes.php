@@ -397,6 +397,12 @@ final class Attributes
             if (is_string($value)) {
                 // most members are text
                 $result[$name] = $encode ? Encode::value($value) : $value;
+            } elseif (is_array($value) && isset(AttributeBag::GROUPS[$name])) {
+                // `on` in the `on` group keeps its name, so its array is that group again, as in a bag
+                $result = [
+                    ...$result,
+                    ...self::expandGroup($value, AttributeBag::GROUPS[$name], $encode),
+                ];
             } else {
                 $result[$name] = $value === null ? '' : self::normalizeEntry($value, $encode);
             }

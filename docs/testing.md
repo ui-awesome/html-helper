@@ -115,6 +115,9 @@ through the shared `tally.yml` and `phpbench.yml` workflows of
 parent, and then the head commit on the same `ubuntu-24.04` runner with PHP `8.6`, both with the benchmarks of the head
 commit. Tally fails the job on a regression; PHPBench publishes its comparison in the job summary and only warns.
 
+A case whose expected output changed fails the output check on the base commit, so the job reports it as new instead of
+comparing it. Such a change is compared by hand, as the [benchmark guide](benchmark.md) does for a release.
+
 ## Coding standards (ECS)
 
 ECS uses PER Coding Style and the PHP `8.4` rules from `php-forge/coding-standard`. StyleCI uses the `.styleci.yml` that

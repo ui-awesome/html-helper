@@ -538,6 +538,15 @@ final class AttributesProvider
                     ],
                 ],
             ],
+            'event group inside the event group' => [
+                ' onfocus="first()" onclick="second()"',
+                [
+                    'on' => [
+                        'focus' => 'first()',
+                        'on' => ['click' => 'second()'],
+                    ],
+                ],
+            ],
             'float under its full name' => [
                 ' data-ratio="0.3" data-limit="INF"',
                 [

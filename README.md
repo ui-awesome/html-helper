@@ -330,13 +330,13 @@ including `Enum`, `Naming` names and IDs, and the numeric validators.
 [![PHPBench](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-helper/benchmark.yml?style=for-the-badge&label=PHPBench&logo=github)](https://github.com/ui-awesome/html-helper/actions/workflows/benchmark.yml)
 
 Version `0.9.0` against `0.8.0`, on the same inputs. Both ran on one Ryzen 5 5600X with PHP `8.6.0`, OPcache enabled and
-JIT disabled. Time is the PHPBench mode of ten iterations; instructions are counted by Tally under Valgrind and do not
-depend on the load of the machine.
+JIT disabled. Time is the PHPBench mode of ten iterations (`--iterations=10`); instructions are counted by Tally under
+Valgrind and do not depend on the load of the machine.
 
 | Workload                                    | `0.8.0` (µs) | `0.9.0` (µs) |   Time | Instructions |
 | ------------------------------------------- | -----------: | -----------: | -----: | -----------: |
 | Page of 1,000 tags, Bootstrap classes       |        2,277 |        2,125 |  -6.7% |        -3.8% |
-| Page of 1,000 tags, Tailwind classes        |        2,747 |        2,570 |  -6.5% |        -4.3% |
+| Page of 1,000 tags, Tailwind classes        |        2,747 |        2,570 |  -6.5% |        -4.2% |
 | 200 tags with `class` arrays                |          371 |          329 | -11.3% |       -13.0% |
 | 200 tags with `style` arrays                |          319 |          303 |  -5.1% |        -4.9% |
 | 300 `CSSClass::add()` calls, Tailwind lists |          277 |          277 |  +0.2% |        -1.8% |
