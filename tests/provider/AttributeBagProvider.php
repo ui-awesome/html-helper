@@ -548,6 +548,12 @@ final class AttributeBagProvider
                 ['model' => 'email'],
                 ['data-ng-model' => 'email'],
             ],
+            'member named like a group' => [
+                [],
+                'data',
+                ['ng' => ['a' => 1]],
+                ['data-ng' => '{"a":1}'],
+            ],
             'ng' => [
                 [],
                 'ng',

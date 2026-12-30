@@ -98,6 +98,27 @@ final class AttributesTest extends TestCase
         );
     }
 
+    public function testRenderAttributeInBothFormsCallsClosureOnce(): void
+    {
+        $calls = 0;
+
+        Attributes::render(
+            [
+                'aria' => ['label' => 'first'],
+                'aria-label' => 'second',
+                'title' => static function () use (&$calls): string {
+                    return 'call ' . ++$calls;
+                },
+            ],
+        );
+
+        self::assertSame(
+            1,
+            $calls,
+            'Closure of another attribute must be called once.',
+        );
+    }
+
     /**
      * @param mixed[] $attributes
      */
@@ -344,6 +365,22 @@ final class AttributesTest extends TestCase
         );
 
         Attributes::render($attributes);
+    }
+
+    public function testThrowInvalidArgumentExceptionForInvalidNameBesideAttributeInBothForms(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            Message::INVALID_ATTRIBUTE_NAME->getMessage('bad key'),
+        );
+
+        Attributes::render(
+            [
+                'aria' => ['label' => 'first'],
+                'aria-label' => 'second',
+                'bad key' => null,
+            ],
+        );
     }
 
     public function testThrowInvalidArgumentExceptionWhenMergedNameIsMissing(): void

@@ -129,6 +129,9 @@ echo Template::render(
 );
 ```
 
+The output, shown with one attribute on each line:
+
+<!-- prettier-ignore -->
 ```html
 <article class="card">
   <h3>Aeron "Remastered" &lt;script&gt;alert(1)&lt;/script&gt;</h3>
@@ -137,10 +140,10 @@ echo Template::render(
     class="btn btn-primary is-sold-out"
     type="button"
     disabled
-    style="--accent: #0d6efd; min-width: 12rem;"
+    style='--accent: #0d6efd; min-width: 12rem;'
     data-action="cart#add"
     data-product='{"id":4211,"name":"Aeron \u0022Remastered\u0022 \u003Cscript\u003Ealert(1)\u003C\/script\u003E","price":1195}'
-    aria-label='Add Aeron "Remastered" &lt;script&gt;alert(1)&lt;/script&gt; to the cart'
+    aria-label="Add Aeron &quot;Remastered&quot; &lt;script&gt;alert(1)&lt;/script&gt; to the cart"
     aria-disabled="true"
   >
     Add to cart
@@ -221,6 +224,9 @@ echo Template::render(
 );
 ```
 
+The output, shown with one attribute on each line:
+
+<!-- prettier-ignore -->
 ```html
 <label for="signin-email">E-mail &amp; login</label>
 <input
@@ -228,10 +234,10 @@ echo Template::render(
   id="signin-email"
   name="SignIn[email]"
   type="email"
-  value='ada "the countess" &lt;ada@example.com&gt;'
+  value="ada &quot;the countess&quot; &lt;ada@example.com&gt;"
   required
   aria-describedby="signin-email-error"
-/>
+>
 <p id="signin-email-error">Use a &lt;real&gt; address.</p>
 ```
 

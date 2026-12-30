@@ -209,12 +209,28 @@ final class AttributesProvider
                     'onclick' => 'second()',
                 ],
             ],
+            'group child named with the prefix' => [
+                ' data-data-foo="1" aria-label="second"',
+                [
+                    'aria' => ['label' => 'first'],
+                    'aria-label' => 'second',
+                    'data' => ['data-foo' => '1'],
+                ],
+            ],
             'group first' => [
                 ' id="x" aria-label="second"',
                 [
                     'aria' => ['label' => 'first'],
                     'aria-label' => 'second',
                     'id' => 'x',
+                ],
+            ],
+            'group first after another attribute' => [
+                ' id="x" aria-label="second"',
+                [
+                    'id' => 'x',
+                    'aria' => ['label' => 'first'],
+                    'aria-label' => 'second',
                 ],
             ],
             'group last' => [
@@ -226,6 +242,17 @@ final class AttributesProvider
                         'size' => 1,
                     ],
                     'id' => 'x',
+                ],
+            ],
+            'group last twice' => [
+                ' data-role="second" data-size="2"',
+                [
+                    'data-role' => 'first',
+                    'data-size' => 1,
+                    'data' => [
+                        'role' => 'second',
+                        'size' => 2,
+                    ],
                 ],
             ],
             'group last with an empty string' => [
@@ -240,6 +267,13 @@ final class AttributesProvider
                 [
                     'aria-label' => 'first',
                     'aria' => ['label' => null],
+                ],
+            ],            'other attribute keeps its direct rendering' => [
+                ' data-id="2"',
+                [
+                    'data' => ['id' => 1],
+                    'data-id' => 2,
+                    'data-off' => false,
                 ],
             ],
         ];

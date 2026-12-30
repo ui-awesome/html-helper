@@ -9,8 +9,10 @@ use InvalidArgumentException;
 use Stringable;
 use uiawesome\html\helper\exception\Message;
 
+use function array_flip;
 use function array_intersect_key;
 use function array_key_exists;
+use function array_key_first;
 use function array_map;
 use function array_replace;
 use function count;
@@ -262,6 +264,7 @@ final class Attributes
     public static function normalizeAttributes(array $attributes, bool $encode = true): array
     {
         $normalized = [];
+        $last = null;
 
         foreach (self::sortAttributes($attributes) as $key => $values) {
             $name = self::checkName($key);
@@ -273,11 +276,15 @@ final class Attributes
 
             if (is_array($processed)) {
                 foreach ($processed as $expandedName => $value) {
-                    if (array_key_exists($expandedName, $attributes)) {
-                        // the attribute is also there under its full name: a bag keeps the last one
-                        AttributeBag::replace($attributes, $attributes);
+                    if (array_key_exists($expandedName, $attributes) && $expandedName !== $key) {
+                        // the attribute is also there under its full name: the one written last wins, as in a bag
+                        $both = array_intersect_key($attributes, array_flip([$key, $expandedName]));
 
-                        return self::normalizeAttributes($attributes, $encode);
+                        if (array_key_first($both) === $key) {
+                            continue;
+                        }
+
+                        $last = [...$last ?? [], $expandedName => $value];
                     }
 
                     if ($value !== '') {
@@ -286,6 +293,17 @@ final class Attributes
                 }
             } elseif ($processed !== null && ($processed !== '' || isset(self::EMPTY_VALUES[$name]))) {
                 $normalized[$name] = $processed;
+            }
+        }
+
+        if ($last !== null) {
+            // a full name can be read after the group that was written last
+            foreach ($last as $expandedName => $value) {
+                if ($value === '') {
+                    unset($normalized[$expandedName]);
+                } else {
+                    $normalized[$expandedName] = $value;
+                }
             }
         }
 
