@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace uiawesome\html\helper\tests;
 
+use Closure;
 use InvalidArgumentException;
 use PHPForge\Support\Stub\BackedString;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
@@ -48,6 +49,7 @@ final class AttributesTest extends TestCase
             'data-off' => false,
             'data-lazy-off' => static fn(): bool => false,
             'data-lazy-on' => static fn(): bool => true,
+            'data-nested-off' => static fn(): Closure => static fn(): bool => false,
             'disabled' => true,
         ];
 

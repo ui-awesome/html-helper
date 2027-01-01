@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace uiawesome\html\helper\tests\provider;
 
+use Closure;
 use Generator;
 use PHPForge\Support\Stub\{BackedInteger, BackedString};
 use Stringable;
@@ -813,11 +814,13 @@ final class AttributesProvider
             'booleans from a closure stay booleans' => [
                 [
                     [
+                        'data-nested' => static fn(): Closure => static fn(): bool => false,
                         'data-off' => static fn(): bool => false,
                         'data-on' => static fn(): bool => true,
                     ],
                 ],
                 [
+                    'data-nested' => false,
                     'data-off' => false,
                     'data-on' => true,
                 ],

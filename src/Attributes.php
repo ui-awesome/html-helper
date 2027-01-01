@@ -214,7 +214,10 @@ final class Attributes
 
         foreach ($layers as $layer) {
             foreach ($layer as $name => $value) {
-                $value = $value instanceof Closure ? $value() : $value;
+                while ($value instanceof Closure) {
+                    // `render()` calls a closure until it has a value, so the merge reads the same one
+                    $value = $value();
+                }
 
                 if ($name === 'class') {
                     // the names of all the layers are read once, below

@@ -85,9 +85,10 @@ boolean inside an `aria`, `data`, `ng` or `on` array: `['data' => ['menu' => tru
 the CSS selector `[data-menu]` matches too.
 
 `Attributes::merge()` reads a boolean as `render()` does, so `render()` writes the merged attributes as it writes the
-given ones: a boolean under a full name such as `data-menu` stays a boolean, and one of an `aria-*` attribute becomes
-its text. An `AttributeBag` stores the text for an `aria-*`, `data-*`, `ng-*` or `on*` attribute under either form, so
-`data-menu` set to `true` there renders `data-menu="true"`.
+given ones: a boolean under a full name such as `data-menu` stays a boolean, one of an `aria-*` attribute becomes its
+text, and one of an enumerated attribute of the table below becomes its keyword, such as `on` for `autocomplete`. An
+`AttributeBag` stores the text for an `aria-*`, `data-*`, `ng-*` or `on*` attribute under either form, so `data-menu`
+set to `true` there renders `data-menu="true"`.
 
 Some HTML attributes look like boolean ones and are not: they are enumerated attributes with a keyword for each state,
 so a boolean renders its keyword.
