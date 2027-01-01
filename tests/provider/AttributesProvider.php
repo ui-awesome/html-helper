@@ -810,6 +810,18 @@ final class AttributesProvider
                     'spellcheck' => 'false',
                 ],
             ],
+            'booleans from a closure stay booleans' => [
+                [
+                    [
+                        'data-off' => static fn(): bool => false,
+                        'data-on' => static fn(): bool => true,
+                    ],
+                ],
+                [
+                    'data-off' => false,
+                    'data-on' => true,
+                ],
+            ],
             'booleans of a group are text' => [
                 [
                     [

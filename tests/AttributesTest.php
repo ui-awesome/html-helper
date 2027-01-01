@@ -46,11 +46,13 @@ final class AttributesTest extends TestCase
             'aria-hidden' => true,
             'data-menu' => true,
             'data-off' => false,
+            'data-lazy-off' => static fn(): bool => false,
+            'data-lazy-on' => static fn(): bool => true,
             'disabled' => true,
         ];
 
         self::assertSame(
-            ' disabled aria-hidden="true" data-menu',
+            ' disabled aria-hidden="true" data-menu data-lazy-on',
             Attributes::render(Attributes::merge(['class' => null], $attributes)),
             'Merged attributes must render as the same attributes do without the merge.',
         );

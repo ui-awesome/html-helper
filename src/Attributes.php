@@ -194,8 +194,9 @@ final class Attributes
      * Merges arrays of HTML attributes, in order.
      *
      * Classes accumulate, the last value of any other attribute wins, and `null` removes the attribute. A boolean under
-     * a full name becomes the keyword that {@see render()} writes for it, such as `true` for an `aria-*` attribute, or
-     * stays a boolean, so the merged attributes give the same markup in any HTML helper. An empty string
+     * a full name, also one that a closure returns, becomes the keyword that {@see render()} writes for it, such as
+     * `true` for an `aria-*` attribute, or stays a boolean, so {@see render()} writes the merged attributes as it
+     * writes the given ones. An empty string
      * wins as any other value does, and {@see render()} then omits the attribute as {@see normalizeAttributes()}
      * describes. The result has the full names, so `['aria' => ['label' => 'Close']]` replaces an `aria-label`.
      *
@@ -213,8 +214,9 @@ final class Attributes
 
         foreach ($layers as $layer) {
             foreach ($layer as $name => $value) {
+                $value = $value instanceof Closure ? $value() : $value;
+
                 if ($name === 'class') {
-                    $value = $value instanceof Closure ? $value() : $value;
                     // the names of all the layers are read once, below
                     $classes = $value === null
                         ? ''
