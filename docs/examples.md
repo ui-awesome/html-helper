@@ -81,9 +81,13 @@ echo '<button'
 ```
 
 An `aria-*` attribute gets the text `true` or `false`, because ARIA states have no form without a value. So does a
-boolean inside an `aria`, `data`, `ng` or `on` array, and one that an `AttributeBag` or `Attributes::merge()` stores for
-those attributes: `['data' => ['menu' => true]]` renders `data-menu="true"`, which the CSS selector `[data-menu]`
-matches too.
+boolean inside an `aria`, `data`, `ng` or `on` array: `['data' => ['menu' => true]]` renders `data-menu="true"`, which
+the CSS selector `[data-menu]` matches too.
+
+`Attributes::merge()` reads a boolean as `render()` does, so merging does not change the markup: a boolean under a full
+name such as `data-menu` stays a boolean, and one of an `aria-*` attribute becomes its text. An `AttributeBag` stores
+the text for an `aria-*`, `data-*`, `ng-*` or `on*` attribute under either form, so `data-menu` set to `true` there
+renders `data-menu="true"`.
 
 Some HTML attributes look like boolean ones and are not: they are enumerated attributes with a keyword for each state,
 so a boolean renders its keyword.

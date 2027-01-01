@@ -349,6 +349,8 @@ final class Attributes
      * Returns what a boolean means for an attribute: the keyword of an enumerated or `aria-*` attribute, such as
      * `draggable="false"`, or the boolean itself for any other one.
      *
+     * {@see normalizeAttributeValue()} reads a boolean the same way, with its own copy of this rule on its hot path.
+     *
      * @param string $name Full attribute name.
      * @param bool $value Boolean value of the attribute.
      *
@@ -456,13 +458,22 @@ final class Attributes
         $values = self::resolveValue($values);
 
         if (is_bool($values)) {
-            $values = self::booleanValue($name, $values);
+            // the rule of `booleanValue()`, inline because this runs for every attribute
+            if (isset(self::BOOLEAN_KEYWORDS[$name])) {
+                return self::BOOLEAN_KEYWORDS[$name][$values ? 1 : 0];
+            }
 
-            return $values === false ? null : $values;
+            if (str_starts_with($name, 'aria-')) {
+                return $values ? 'true' : 'false';
+            }
         }
 
-        if ($values === null) {
+        if ($values === null || $values === false) {
             return null;
+        }
+
+        if ($values === true) {
+            return true;
         }
 
         if (is_array($values)) {
