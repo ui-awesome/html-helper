@@ -39,6 +39,26 @@ final class AttributesTest extends TestCase
             'Attributes must be merged under their full names.',
         );
     }
+    public function testMergeKeepsTheMarkupOfBooleanAttributes(): void
+    {
+        $attributes = [
+            'aria-hidden' => true,
+            'data-menu' => true,
+            'data-off' => false,
+            'disabled' => true,
+        ];
+
+        self::assertSame(
+            ' disabled aria-hidden="true" data-menu',
+            Attributes::render(Attributes::merge(['class' => null], $attributes)),
+            'Merged attributes must render as the same attributes do without the merge.',
+        );
+        self::assertSame(
+            Attributes::render($attributes),
+            Attributes::render(Attributes::merge($attributes)),
+            'The merge must not change what a boolean renders.',
+        );
+    }
 
     /**
      * @param mixed[] $attributes

@@ -193,7 +193,9 @@ final class Attributes
     /**
      * Merges arrays of HTML attributes, in order.
      *
-     * Classes accumulate, the last value of any other attribute wins, and `null` removes the attribute. An empty string
+     * Classes accumulate, the last value of any other attribute wins, and `null` removes the attribute. A boolean under
+     * a full name becomes the keyword that {@see render()} writes for it, such as `true` for an `aria-*` attribute, or
+     * stays a boolean, so the merged attributes give the same markup in any HTML helper. An empty string
      * wins as any other value does, and {@see render()} then omits the attribute as {@see normalizeAttributes()}
      * describes. The result has the full names, so `['aria' => ['label' => 'Close']]` replaces an `aria-label`.
      *
@@ -218,6 +220,9 @@ final class Attributes
                         ? ''
                         : "{$classes} " . (is_string($value) ? $value : CSSClass::toString($value));
                     $merged['class'] = '';
+                } elseif (is_bool($value) && is_string($name) && $name !== '') {
+                    // a boolean is read as `render()` reads it, so the merge does not change the markup
+                    $merged[$name] = self::booleanValue($name, $value);
                 } else {
                     AttributeBag::setMany($merged, [$name => $value]);
                 }
@@ -341,6 +346,24 @@ final class Attributes
     }
 
     /**
+     * Returns what a boolean means for an attribute: the keyword of an enumerated or `aria-*` attribute, such as
+     * `draggable="false"`, or the boolean itself for any other one.
+     *
+     * @param string $name Full attribute name.
+     * @param bool $value Boolean value of the attribute.
+     *
+     * @return bool|string Keyword to write, or the boolean when the attribute is present without a value or absent.
+     */
+    private static function booleanValue(string $name, bool $value): bool|string
+    {
+        return match (true) {
+            isset(self::BOOLEAN_KEYWORDS[$name]) => self::BOOLEAN_KEYWORDS[$name][$value ? 1 : 0],
+            str_starts_with($name, 'aria-') => $value ? 'true' : 'false',
+            default => $value,
+        };
+    }
+
+    /**
      * Returns an attribute name that is valid in HTML.
      *
      * @param int|string $name Attribute name. An `int` is the position of a list entry, which has no name.
@@ -433,21 +456,13 @@ final class Attributes
         $values = self::resolveValue($values);
 
         if (is_bool($values)) {
-            if (isset(self::BOOLEAN_KEYWORDS[$name])) {
-                return self::BOOLEAN_KEYWORDS[$name][$values ? 1 : 0];
-            }
+            $values = self::booleanValue($name, $values);
 
-            if (str_starts_with($name, 'aria-')) {
-                return $values ? 'true' : 'false';
-            }
+            return $values === false ? null : $values;
         }
 
-        if ($values === null || $values === false) {
+        if ($values === null) {
             return null;
-        }
-
-        if ($values === true) {
-            return true;
         }
 
         if (is_array($values)) {

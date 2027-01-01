@@ -779,6 +779,51 @@ final class AttributesProvider
     public static function merge(): array
     {
         return [
+            'booleans under a full name stay booleans, except for ARIA' => [
+                [
+                    [
+                        'aria-hidden' => true,
+                        'data-menu' => false,
+                        'hidden' => true,
+                    ],
+                    [
+                        'data-menu' => true,
+                        'data-off' => false,
+                    ],
+                ],
+                [
+                    'aria-hidden' => 'true',
+                    'data-menu' => true,
+                    'hidden' => true,
+                    'data-off' => false,
+                ],
+            ],
+            'booleans of an enumerated attribute are its keywords' => [
+                [
+                    [
+                        'draggable' => true,
+                        'spellcheck' => false,
+                    ],
+                ],
+                [
+                    'draggable' => 'true',
+                    'spellcheck' => 'false',
+                ],
+            ],
+            'booleans of a group are text' => [
+                [
+                    [
+                        'data' => [
+                            'off' => false,
+                            'on' => true,
+                        ],
+                    ],
+                ],
+                [
+                    'data-off' => 'false',
+                    'data-on' => 'true',
+                ],
+            ],
             'classes accumulate' => [
                 [
                     ['class' => 'btn'],
