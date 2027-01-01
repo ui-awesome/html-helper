@@ -39,6 +39,7 @@ final class AttributesTest extends TestCase
             'Attributes must be merged under their full names.',
         );
     }
+
     public function testMergeKeepsTheMarkupOfBooleanAttributes(): void
     {
         $attributes = [
