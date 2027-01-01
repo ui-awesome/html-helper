@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace uiawesome\html\helper\tests;
 
+use Closure;
 use InvalidArgumentException;
 use PHPForge\Support\Stub\BackedString;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
@@ -37,6 +38,30 @@ final class AttributesTest extends TestCase
             $expected,
             Attributes::merge(...$layers),
             'Attributes must be merged under their full names.',
+        );
+    }
+
+    public function testMergeKeepsTheMarkupOfBooleanAttributes(): void
+    {
+        $attributes = [
+            'aria-hidden' => true,
+            'data-menu' => true,
+            'data-off' => false,
+            'data-lazy-off' => static fn(): bool => false,
+            'data-lazy-on' => static fn(): bool => true,
+            'data-nested-off' => static fn(): Closure => static fn(): bool => false,
+            'disabled' => true,
+        ];
+
+        self::assertSame(
+            ' disabled aria-hidden="true" data-menu data-lazy-on',
+            Attributes::render(Attributes::merge(['class' => null], $attributes)),
+            'Merged attributes must render as the same attributes do without the merge.',
+        );
+        self::assertSame(
+            Attributes::render($attributes),
+            Attributes::render(Attributes::merge($attributes)),
+            'The merge must not change what a boolean renders.',
         );
     }
 

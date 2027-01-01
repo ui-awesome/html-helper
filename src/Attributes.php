@@ -193,7 +193,10 @@ final class Attributes
     /**
      * Merges arrays of HTML attributes, in order.
      *
-     * Classes accumulate, the last value of any other attribute wins, and `null` removes the attribute. An empty string
+     * Classes accumulate, the last value of any other attribute wins, and `null` removes the attribute. A boolean under
+     * a full name, also one that a closure returns, becomes the keyword that {@see render()} writes for it, such as
+     * `true` for an `aria-*` attribute, or stays a boolean, so {@see render()} writes the merged attributes as it
+     * writes the given ones. An empty string
      * wins as any other value does, and {@see render()} then omits the attribute as {@see normalizeAttributes()}
      * describes. The result has the full names, so `['aria' => ['label' => 'Close']]` replaces an `aria-label`.
      *
@@ -211,13 +214,20 @@ final class Attributes
 
         foreach ($layers as $layer) {
             foreach ($layer as $name => $value) {
+                while ($value instanceof Closure) {
+                    // `render()` calls a closure until it has a value, so the merge reads the same one
+                    $value = $value();
+                }
+
                 if ($name === 'class') {
-                    $value = $value instanceof Closure ? $value() : $value;
                     // the names of all the layers are read once, below
                     $classes = $value === null
                         ? ''
                         : "{$classes} " . (is_string($value) ? $value : CSSClass::toString($value));
                     $merged['class'] = '';
+                } elseif (is_bool($value) && is_string($name) && $name !== '') {
+                    // a boolean is read as `render()` reads it, so the merge does not change the markup
+                    $merged[$name] = self::booleanValue($name, $value);
                 } else {
                     AttributeBag::setMany($merged, [$name => $value]);
                 }
@@ -341,6 +351,26 @@ final class Attributes
     }
 
     /**
+     * Returns what a boolean means for an attribute: the keyword of an enumerated or `aria-*` attribute, such as
+     * `draggable="false"`, or the boolean itself for any other one.
+     *
+     * {@see normalizeAttributeValue()} reads a boolean the same way, with its own copy of this rule on its hot path.
+     *
+     * @param string $name Full attribute name.
+     * @param bool $value Boolean value of the attribute.
+     *
+     * @return bool|string Keyword to write, or the boolean when the attribute is present without a value or absent.
+     */
+    private static function booleanValue(string $name, bool $value): bool|string
+    {
+        return match (true) {
+            isset(self::BOOLEAN_KEYWORDS[$name]) => self::BOOLEAN_KEYWORDS[$name][$value ? 1 : 0],
+            str_starts_with($name, 'aria-') => $value ? 'true' : 'false',
+            default => $value,
+        };
+    }
+
+    /**
      * Returns an attribute name that is valid in HTML.
      *
      * @param int|string $name Attribute name. An `int` is the position of a list entry, which has no name.
@@ -433,6 +463,7 @@ final class Attributes
         $values = self::resolveValue($values);
 
         if (is_bool($values)) {
+            // the rule of `booleanValue()`, inline because this runs for every attribute
             if (isset(self::BOOLEAN_KEYWORDS[$name])) {
                 return self::BOOLEAN_KEYWORDS[$name][$values ? 1 : 0];
             }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace uiawesome\html\helper\tests\provider;
 
+use Closure;
 use Generator;
 use PHPForge\Support\Stub\{BackedInteger, BackedString};
 use Stringable;
@@ -779,6 +780,65 @@ final class AttributesProvider
     public static function merge(): array
     {
         return [
+            'booleans under a full name stay booleans, except for ARIA' => [
+                [
+                    [
+                        'aria-hidden' => true,
+                        'data-menu' => false,
+                        'hidden' => true,
+                    ],
+                    [
+                        'data-menu' => true,
+                        'data-off' => false,
+                    ],
+                ],
+                [
+                    'aria-hidden' => 'true',
+                    'data-menu' => true,
+                    'hidden' => true,
+                    'data-off' => false,
+                ],
+            ],
+            'booleans of an enumerated attribute are its keywords' => [
+                [
+                    [
+                        'draggable' => true,
+                        'spellcheck' => false,
+                    ],
+                ],
+                [
+                    'draggable' => 'true',
+                    'spellcheck' => 'false',
+                ],
+            ],
+            'booleans from a closure stay booleans' => [
+                [
+                    [
+                        'data-nested' => static fn(): Closure => static fn(): bool => false,
+                        'data-off' => static fn(): bool => false,
+                        'data-on' => static fn(): bool => true,
+                    ],
+                ],
+                [
+                    'data-nested' => false,
+                    'data-off' => false,
+                    'data-on' => true,
+                ],
+            ],
+            'booleans of a group are text' => [
+                [
+                    [
+                        'data' => [
+                            'off' => false,
+                            'on' => true,
+                        ],
+                    ],
+                ],
+                [
+                    'data-off' => 'false',
+                    'data-on' => 'true',
+                ],
+            ],
             'classes accumulate' => [
                 [
                     ['class' => 'btn'],
