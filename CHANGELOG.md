@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 0.9.1 Under development
+## 0.9.1 January 1, 2027
 
 - docs: update `UPGRADE.md`; clarify namespace changes and attribute handling.
 - fix: read a boolean in `Attributes::merge()` as `render()` does, so `'data-x' => true` stays a flag after a merge.
